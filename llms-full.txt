@@ -5,14 +5,14 @@
 **Version:** 0.1.0
 **License:** MIT
 **Dependencies:**
+- roxmltree (0.21)
 - flate2 (1)
 - md-5 (0.10)
-- roxmltree (0.21)
 **Features:**
-- default: [md5]
 - md5: [dep:md-5]
+- default: [md5]
 
-Generated: 2026-12-09 09:19:00 UTC  
+Generated: 2026-12-11 09:11:02 UTC  
 Created by: [cargo-llms-txt](https://github.com/masinc/cargo-llms-txt)
 
 ## Table of Contents
@@ -52,6 +52,12 @@ Created by: [cargo-llms-txt](https://github.com/masinc/cargo-llms-txt)
 - impl std::error::Error for Error
 - impl From for std::io::Error
 
+### src\heap\arrows.rs
+
+- pub struct LabelArrow
+- pub fn read_label_arrows
+- pub fn validate_front_panel_targets
+
 ### src\heap\graph.rs
 
 - pub const MAX_OBJECTS
@@ -65,6 +71,7 @@ Created by: [cargo-llms-txt](https://github.com/masinc/cargo-llms-txt)
 
 ### src\heap.rs
 
+- pub mod arrows
 - pub mod graph
 - pub mod tags
 - pub const tags::ARRAY_ELEMENT
@@ -119,6 +126,7 @@ Created by: [cargo-llms-txt](https://github.com/masinc/cargo-llms-txt)
 - pub use bytes::{Reader, Writer}
 - pub use default_data::{DefaultStringValue, DefaultStrings, read_default_strings}
 - pub use error::{Error, Result}
+- pub use heap::arrows::{LabelArrow, read_label_arrows, validate_front_panel_targets}
 - pub use heap::graph::{DiagramGraph, GraphIssue, GraphObject, Signal}
 - pub use heap::{ControlDefault, DiagramHeapFacts, DiagramStringConstant, HeapNode, HeapPathValue, ObjectId, Scope, SourceHeap}
 - pub use links::{LinkBlock, LinkObject, LinkParseMode, LinkPayload, LinkSection}
@@ -478,7 +486,49 @@ impl From<Error> for std::io::Error {
 
 
 
-## src\heap\graph\tests.rs
+## src\heap\arrows.rs
+
+### LabelArrow
+
+```rust
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LabelArrow {
+    pub text: Vec<u8>,
+    pub object: Option<ObjectId>,
+}
+```
+
+A free label's text and the object its saved arrow points at, or `None` for
+a label with no arrow.
+
+### read_label_arrows
+
+```rust
+pub fn read_label_arrows(bytes: &[u8], heap: SourceHeap, select: impl Trait) -> Result<Vec<LabelArrow>>
+```
+
+Reads structurally free labels and resolves the saved arrow of each label
+whose text `select` accepts.
+
+Labels `select` rejects, and labels that are part of a control or terminal,
+are inert: they are never validated and never returned. For a selected
+label, duplicate definitions, missing references, cross-diagram links and
+excessive nesting or object counts are errors, so a broken arrow never
+degrades into an unscoped label. A diagram label with no arrow is returned
+with no object; a front-panel label without an arrow is dropped. A
+diagram arrow to a front-panel terminal resolves to that terminal's
+front-panel control, in the [`SourceHeap::FrontPanel`] namespace.
+
+### validate_front_panel_targets
+
+```rust
+pub fn validate_front_panel_targets(bytes: &[u8], uids: &BTreeSet<i32>) -> Result<()>
+```
+
+Checks that each UID names exactly one front-panel control in an `FPHb` heap.
+
+Diagram arrows reach front-panel controls through terminal references, so
+the referenced controls must be confirmed in the other heap.
 
 
 ## src\heap\graph.rs
@@ -972,6 +1022,13 @@ pub use default_data::{DefaultStringValue, DefaultStrings, read_default_strings}
 
 ```rust
 pub use error::{Error, Result};
+```
+
+
+### heap::arrows::{LabelArrow, read_label_arrows, validate_front_panel_targets}
+
+```rust
+pub use heap::arrows::{LabelArrow, read_label_arrows, validate_front_panel_targets};
 ```
 
 

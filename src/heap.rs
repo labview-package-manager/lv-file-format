@@ -4,6 +4,7 @@
 //! Offsets and tag numbers were researched using pylabview and labview-mcp;
 //! see `THIRD_PARTY_NOTICES.md`.
 
+pub mod arrows;
 pub mod graph;
 
 use crate::{Coding, Error, Pth, Result, SectionRef};

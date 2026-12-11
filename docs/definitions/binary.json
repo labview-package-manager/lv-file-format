@@ -155,14 +155,15 @@
       "description": "A scoped node stream using the same documented version-b grammar as FPHb, with diagram-specific object semantics.",
       "coverage": "Current version-b reader contract; release-specific applicability is not established.",
       "total": "One node / variable length", "note": "The grammar is shared, not a claim that front-panel and diagram objects have identical fields.",
-      "sources": ["lv-file-format/src/heap.rs", "lv-file-format/src/heap/graph.rs"], "layout": "heap-node",
+      "sources": ["lv-file-format/src/heap.rs", "lv-file-format/src/heap/graph.rs", "lv-file-format/src/heap/arrows.rs"], "layout": "heap-node",
       "guide": [
         ["Section envelope", "Zlib-decode the section, then validate and remove the four-byte heap-length prefix."],
         ["Scoped node stream", "Open, leaf and matching close nodes form nested scopes. Document the repeated grammar once."],
         ["Class and tag namespaces", "Class 27 means diagram; field tag 164 means node list. Equal numeric identifiers in different namespaces must not be conflated."],
         ["Saved values", "The heap reader extracts diagram-owned free-label bytes, terminal icon-style flags (object-flags bit 26), scalar string constants and path values. These are selected interpreted fields, not complete class schemas."],
         ["Structural graph", "DiagramGraph indexes object definitions and signals by saved UIDs. It retains parent, class, selected flags, DCO/primitive/call slots and constant data when available. Signals are multi-endpoint nets with saved state, not pairwise directed edges. Classless references do not replace definitions."],
-        ["Graph validation and limits", "Malformed identities, duplicate definitions, ambiguous fields and invalid nesting return errors. Topology issues remain explicit: too few endpoints, unresolved or non-terminal endpoints, cross-diagram endpoints, duplicate endpoints and shared terminals. Current limits are 100000 objects, 100000 endpoints and depth 256. The graph does not establish execution order, terminal direction or dataflow semantics."]
+        ["Graph validation and limits", "Malformed identities, duplicate definitions, ambiguous fields and invalid nesting return errors. Topology issues remain explicit: too few endpoints, unresolved or non-terminal endpoints, cross-diagram endpoints, duplicate endpoints and shared terminals. Current limits are 100000 objects, 100000 endpoints and depth 256. The graph does not establish execution order, terminal direction or dataflow semantics."],
+        ["Label arrows", "A free label may carry an attachment reference whose attachment record names a target object. The reader resolves it after every definition is read. A constant terminal or display object resolves to its value DCO; a diagram arrow to a front-panel terminal resolves to that terminal's front-panel DCO in the FPHb namespace. Duplicate definitions, unresolved references and cross-diagram links are errors for labels the caller selects, and labels that belong to a control or terminal are skipped. Selecting labels is the caller's policy. Class 375 is the attachment, tag 619 the attachment reference, tag 618 its target, and class 284 the front-panel pane; their saved meaning is the project's own reading and is not independently verified."]
       ]
     },
     {

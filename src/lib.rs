@@ -22,6 +22,7 @@ pub use blocks::{
 pub use bytes::{Reader, Writer};
 pub use default_data::{DefaultStringValue, DefaultStrings, read_default_strings};
 pub use error::{Error, Result};
+pub use heap::arrows::{LabelArrow, read_label_arrows, validate_front_panel_targets};
 pub use heap::graph::{DiagramGraph, GraphIssue, GraphObject, Signal};
 pub use heap::{
     ControlDefault, DiagramHeapFacts, DiagramStringConstant, HeapNode, HeapPathValue, ObjectId,
