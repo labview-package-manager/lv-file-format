@@ -19,12 +19,12 @@ and [FixtureClass.lvclass](https://github.com/felipefoz/wire-lint/blob/main/test
 | [lvpm](https://github.com/labview-package-manager/lvpm) | MIT OR Apache-2.0 | Link-section and `PTH0` layouts, writable container behavior |
 | [lvkit](https://github.com/pragmatest-dev/lvkit) | not reviewed | Cross-check of the free-label and owned-label distinction |
 
-[Decision 0050](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0050-shared-labview-format-crate.md) holds the
-source policy (which sources may be ported from, and with what attribution), the
-research behind each layout, and how well each claim is verified. Reference
-repositories are research aids only and are never dependencies. Each section
-below names the sources behind one area of the crate. Where a finding is the
-project's own, or differs from a source, the section says so.
+The current research and attribution guidance is in this repository's
+[AGENTS.md](AGENTS.md). The historical shared-crate decision is recorded in
+[WireLint decision 0050](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0050-shared-labview-format-crate.md).
+Reference repositories are research aids only and are never dependencies.
+Each section below names the sources behind one area of the crate. Where a
+finding is the project's own, or differs from a source, the section says so.
 
 ## RSRC container, save record, and versions
 

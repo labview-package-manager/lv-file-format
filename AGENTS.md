@@ -2,6 +2,25 @@
 
 These instructions apply to the standalone format-crate repository.
 
+## Format research and reference repositories
+
+Before researching or changing a format interpretation:
+
+- Read the source and attribution notes in `THIRD_PARTY_NOTICES.md`, along
+  with the related format definitions.
+- Keep local clones of upstream reference projects in the untracked
+  `.reference-repos/` directory at this repository root. Clone missing
+  references there, and run `git pull --ff-only` in each existing clone before
+  research so it uses current upstream sources.
+- Search and read those local clones instead of repeatedly fetching the same
+  source files over the network.
+- Treat the clones as research aids only. Never use them as crate dependencies
+  or vendor their code into this repository.
+- Verify the specific license and retain required notices before adapting code
+  or substantial text. Do not copy external binary fixtures into tests.
+- Keep source claims distinct from project measurements and unverified
+  interpretations in `THIRD_PARTY_NOTICES.md` and the format definitions.
+
 ## Keep format documentation aligned
 
 When adding or changing format readers, writers, version conditions, field
