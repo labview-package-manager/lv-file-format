@@ -42,8 +42,6 @@ open directly with `file://`, without fetching data or loading external
 scripts, fonts, or styles.
 
 Check affected navigation, release comparisons, field values, and evidence in
-a browser after viewer changes. Comparison is off by default. Rust checks and
-generated LLM context updates still follow the root instructions when Rust
-sources or Cargo metadata change.
+a browser after viewer changes. Comparison is off by default.
 
 See `docs/index.md` for the authoring structure and local generation steps.
