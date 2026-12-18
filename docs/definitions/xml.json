@@ -1,6 +1,6 @@
 {
   "coverage": "Current reader contracts and selected observations, not an XSD or a verified historical schema. Missing release evidence does not mean unchanged structure.",
-  "sources": ["lv-file-format/src/xml.rs"],
+  "sources": ["src/xml.rs"],
   "fields": [
     {"id": "root", "name": "<{root}>", "path": "/{root}", "type": "element", "scope": "Document root", "depth": 0, "origin": "File-type-specific root", "description": "The filename extension selects the expected root element. parse() rejects a different root name.", "rule": "One document root", "values": [["<{root}>", "Root for .{id}"]], "valueNote": "A shared XML vocabulary does not imply a shared root tag."},
     {"id": "stamp", "name": "@LVVersion", "path": "/{root}/@LVVersion", "type": "hexadecimal attribute", "scope": "Root attribute", "depth": 1, "origin": "Common vocabulary", "description": "The reader decodes 7 or 8 hexadecimal digits as the packed LabVIEW version, not a decimal year or schema revision.", "rule": "Required by version(), not by parse()", "values": [["24008000", "24.0 release"]], "valueNote": "A document can parse without this attribute, but requesting its version then returns an error."},
@@ -26,12 +26,12 @@
     {
       "id": "lvlib", "root": "Library", "descriptionKey": "NI.Lib.Description",
       "releaseEvidence": {"24": "Selected patterns observed in a fixture with LVVersion=\"24008000\"; not a complete release schema."},
-      "sources": ["tests/fixtures/quality/support/control-neutral/FixtureLibrary.lvlib"], "fields": [], "example": []
+      "sources": ["THIRD_PARTY_NOTICES.md"], "fields": [], "example": []
     },
     {
       "id": "lvclass", "root": "LVClass", "descriptionKey": "NI.Lib.Description",
       "releaseEvidence": {"24": "Class metadata and encoded payloads observed in a fixture with LVVersion=\"24008000\"; not a complete release schema."},
-      "sources": ["tests/fixtures/quality/support/class-neutral/FixtureClass.lvclass"],
+      "sources": ["THIRD_PARTY_NOTICES.md"],
       "fields": [
         {"id": "geneology", "name": "Property / NI.LVClass.Geneology", "path": "/{root}/Property[@Name=\"NI.LVClass.Geneology\"]", "type": "Property Type=\"Xml\"", "scope": "Direct child of class root", "depth": 1, "origin": "Class-specific", "description": "The reader detects nonempty mutation-history content but does not decode its inner history format.", "rule": "Element or non-whitespace text counts as content", "values": [["Type=\"Xml\" + child element", "Nonempty history content"], ["empty content", "Does not count as mutation history"]], "valueNote": "Geneology is the actual property spelling. Nested XML can still carry encoded values."},
         {"id": "private", "name": "Property / NI.LVClass.FlattenedPrivateDataCTL", "path": "/{root}/Property[@Name=\"NI.LVClass.FlattenedPrivateDataCTL\"]", "type": "Property Type=\"Bin\"", "scope": "Direct child of class root", "depth": 1, "origin": "Class-specific", "description": "An encoded binary payload inside an XML property. Its outer envelope and inner binary layout need separate documentation.", "rule": "Observed property; payload not decoded", "opaque": true, "values": [], "valueNote": "Encoding algorithm and decoded layout are not asserted in this initial atlas."}

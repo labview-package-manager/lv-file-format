@@ -8,15 +8,14 @@ Its initial coverage is intentionally partial.
 See the [format crate roadmap](roadmap.md) for proposed version-compatibility
 work.
 
-Open [index.html](index.html) after cloning or downloading the repository.
-Everything needed for navigation, diagrams, examples, and comparisons is
-embedded in that file. No web server, LabVIEW installation, npm packages, or
-network connection is needed. Source-reference links lead to GitHub and need
-a network connection.
+Generate `target/format-atlas/index.html` with `node docs/build.mjs` from the
+repository root. The output is ignored by Git so it cannot be committed
+accidentally. Everything needed for navigation, diagrams, examples, and
+comparisons is embedded in that file. No web server, LabVIEW installation, or
+npm packages are needed. Source-reference links lead to GitHub and need a
+network connection.
 
-GitHub's repository file view shows HTML source rather than running the page.
-Use the deployed GitHub Pages URL for online viewing, or open the downloaded
-file locally.
+Open the generated file locally; the atlas is not published to GitHub Pages.
 
 ## Implementation coverage
 
@@ -62,27 +61,27 @@ Keep format knowledge separate from presentation:
 | [web/styles.css](web/styles.css) | Offline, responsive presentation using system fonts |
 | [build.mjs](build.mjs) | Standard-library-only validator and deterministic bundler |
 | [build.test.mjs](build.test.mjs) | Focused validation and bundling tests |
-| [index.html](index.html) | Generated, committed standalone page; do not edit directly |
+| `target/format-atlas/index.html` | Locally generated, Git-ignored standalone page |
 
 The build combines the definitions, HTML template, JavaScript, and CSS into
-the single standalone `index.html`. Only that generated page is opened by
-readers or published to GitHub Pages; do not open the template directly.
+the single standalone page under `target/format-atlas/`. Do not edit the
+generated output or open the template directly.
 
-Node.js 24 or later is needed only when updating the atlas, not for normal
-Rust builds or viewing the page. Run from the repository root:
+Node.js 24 or later is needed only when generating or validating the atlas, not
+for normal Rust builds or viewing the page. Run from the repository root:
 
 ```text
-node --test lv-file-format/docs/build.test.mjs
-node lv-file-format/docs/build.mjs
-node lv-file-format/docs/build.mjs --check
+node --test docs/build.test.mjs
+node docs/build.mjs
+node docs/build.mjs --check
 ```
 
 The same commands work on Windows and Linux. The build emits no timestamps
 or machine-specific paths. It normalizes line endings to LF and embeds JSON
-as inert, escaped data. The check command fails if the committed page is
-missing or stale.
+as inert, escaped data. The check command fails if the local output is missing
+or stale.
 
-Edit a definition, regenerate, and include both source and output changes.
+Edit a definition and regenerate locally. Do not commit the generated output.
 The [crate instructions](../AGENTS.md) require related atlas updates when
 format code changes.
 
@@ -119,8 +118,8 @@ The atlas is not a second executable parser. Its validator catches missing
 data, stale output, and broken references, but cannot prove that a format
 claim is correct. Check definitions against code and fixtures, distinguish
 reader contracts from a complete specification, and retain conflicting
-evidence. Follow [decision 0001](../../docs/decisions/0001-project-identity-and-format-references.md)
-and [decision 0050](../../docs/decisions/0050-shared-labview-format-crate.md)
+evidence. Follow [decision 0001](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0001-project-identity-and-format-references.md)
+and [decision 0050](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0050-shared-labview-format-crate.md)
 before new external format research.
 
 ## Browser checks
@@ -131,28 +130,8 @@ the default no-comparison state, comparison-only fields, explicit knowledge
 gaps, heap disclosure, and narrow-screen layout. The authored template in
 `web/` is not a standalone page; it must be bundled first.
 
-## GitHub Pages
+## Local generation
 
-The [Format atlas workflow](../../.github/workflows/format-atlas.yml) validates
-definitions and generated output on Windows and Linux. Pull requests validate
-only. Pushes to `main` and manual runs on `main` can deploy the validated
-standalone page.
-
-One-time repository setup requires an administrator:
-
-1. Open **Settings > Pages > Build and deployment**.
-2. Set **Source** to **GitHub Actions**.
-3. Allow the workflow's `github-pages` environment to deploy from `main`.
-4. Merge/push the workflow and documentation, or manually run **Format atlas**
-   from `main`.
-
-The deployment job uses `pages: write` and `id-token: write`; validation jobs
-need only repository read access. Only the generated page is published, not
-the authoring files or other repository documentation. No personal token is
-needed for the workflow.
-
-With the default project-site configuration, the expected site root is
-<https://felipefoz.github.io/wire-lint/>. The successful deployment's
-environment URL is authoritative; a custom domain or repository setting can
-change it. Adding this workflow alone does not enable Pages or publish
-uncommitted local changes.
+The atlas has no GitHub Actions workflow or Pages deployment. Generate and
+validate it locally with the Node.js commands above. Its generated output is
+Git-ignored.

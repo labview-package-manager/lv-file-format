@@ -2,7 +2,7 @@
 
 This roadmap records proposed work, not a delivery schedule or a statement
 of current compatibility. See the [format atlas](index.md) for documented
-reader behavior and evidence, and [decision 0050](../../docs/decisions/0050-shared-labview-format-crate.md)
+reader behavior and evidence, and [decision 0050](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0050-shared-labview-format-crate.md)
 for format research and attribution requirements.
 
 ## Version-aware format support

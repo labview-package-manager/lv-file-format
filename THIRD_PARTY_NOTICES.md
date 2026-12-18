@@ -7,6 +7,10 @@ crate. Its tests use synthetic data; the WireLint repository's tests also use
 project-created LabVIEW files. Existing external LabVIEW fixtures were checked
 read-only during development.
 
+The XML library and class examples referenced by the atlas are maintained in
+WireLint's fixture corpus: [FixtureLibrary.lvlib](https://github.com/felipefoz/wire-lint/blob/main/tests/fixtures/quality/support/control-neutral/FixtureLibrary.lvlib)
+and [FixtureClass.lvclass](https://github.com/felipefoz/wire-lint/blob/main/tests/fixtures/quality/support/class-neutral/FixtureClass.lvclass).
+
 | Project | License | Used for |
 |---|---|---|
 | [pylabview](https://github.com/mefistotelis/pylabview) (Mefistotelis) | MIT, see its [license](https://github.com/mefistotelis/pylabview/blob/master/LICENSE) | Primary format authority: container, blocks, heaps, type descriptors, link records, paths |
@@ -15,7 +19,7 @@ read-only during development.
 | [lvpm](https://github.com/labview-package-manager/lvpm) | MIT OR Apache-2.0 | Link-section and `PTH0` layouts, writable container behavior |
 | [lvkit](https://github.com/pragmatest-dev/lvkit) | not reviewed | Cross-check of the free-label and owned-label distinction |
 
-[Decision 0050](../docs/decisions/0050-shared-labview-format-crate.md) holds the
+[Decision 0050](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0050-shared-labview-format-crate.md) holds the
 source policy (which sources may be ported from, and with what attribution), the
 research behind each layout, and how well each claim is verified. Reference
 repositories are research aids only and are never dependencies. Each section
@@ -169,7 +173,7 @@ geometry or sample VI names, and that name table lives in WireLint, not in this
 crate. For pane-less VIs, labview-mcp's `docs/offline-audit-evaluation.md` and
 `LvFileAudit.ConnectorPane` report `PolyVI` (`0xF2`) and `Cluster` (`0x50`)
 descriptors for polymorphic and global VIs. See WireLint's
-[decision 0024](../docs/decisions/0024-connector-pane-pattern-rule.md) for how
+[decision 0024](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0024-connector-pane-pattern-rule.md) for how
 the raw `pattern` field maps to a pattern offset.
 
 ## Default data and front-panel values
@@ -182,8 +186,8 @@ the raw `pattern` field maps to a pattern offset.
   independently reported that heap `DefaultData` holds terminal values.
 - That `FPHb` is the source for front-panel defaults was confirmed with the
   project's own probe VIs; see WireLint's
-  [decision 0027](../docs/decisions/0027-typed-default-data-reader.md) and
-  [decision 0030](../docs/decisions/0030-front-panel-defaults-from-source-heap.md).
+  [decision 0027](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0027-typed-default-data-reader.md) and
+  [decision 0030](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0030-front-panel-defaults-from-source-heap.md).
 - The front-panel name-label reader uses pylabview's `OF__ddo`, `OF__partsList`
   and `OF__partID` tags in `LVheap.py` and `PARTID.NAME_LABEL` in `LVparts.py`.
 - The scalar diagram-string reader uses pylabview's `SL__bDConstDCO`,

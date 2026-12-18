@@ -1,6 +1,6 @@
 {
   "title": "LabVIEW Format Atlas",
-  "sourceBase": "https://github.com/felipefoz/wire-lint/blob/main/",
+  "sourceBase": "https://github.com/labview-package-manager/lv-file-format/blob/main/",
   "notice": "Partial, evidence-backed documentation, not a complete or official LabVIEW specification. Reader support, observed layouts and historical applicability are separate claims. No files are loaded or parsed.",
   "families": [
     {

@@ -2,12 +2,12 @@
  * Validate curated atlas definitions and bundle a deterministic offline page.
  * The build uses only Node's standard library; it never parses LabVIEW files.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const docsDirectory = dirname(fileURLToPath(import.meta.url));
-const repositoryRoot = resolve(docsDirectory, '..', '..');
+const repositoryRoot = resolve(docsDirectory, '..');
 const read = (path) => readFileSync(resolve(docsDirectory, path), 'utf8');
 const requireThat = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -196,14 +196,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     requireThat(args.length === 0 || (args.length === 1 && args[0] === '--check'),
       'Usage: node build.mjs [--check]');
     const output = buildPage();
-    const path = resolve(docsDirectory, 'index.html');
+    const path = resolve(repositoryRoot, 'target', 'format-atlas', 'index.html');
     if (args[0] === '--check') {
       requireThat(existsSync(path) && readFileSync(path, 'utf8').replaceAll('\r\n', '\n') === output,
-        'Generated atlas is missing or stale. Run node lv-file-format/docs/build.mjs');
+        'Generated atlas is missing or stale. Run node docs/build.mjs');
       console.log('Atlas is current.');
     } else {
+      mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, output, 'utf8');
-      console.log('Built lv-file-format/docs/index.html');
+      console.log('Built target/format-atlas/index.html');
     }
   } catch (error) {
     console.error(`Atlas build failed: ${error.message}`);

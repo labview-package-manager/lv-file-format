@@ -1,6 +1,6 @@
-# Format crate instructions
+# Repository instructions
 
-The repository-root instructions also apply here.
+These instructions apply to the standalone format-crate repository.
 
 ## Keep format documentation aligned
 
@@ -30,20 +30,20 @@ Node is not required for normal Rust builds or viewing the generated page.
 From the repository root:
 
 ```text
-node --test lv-file-format/docs/build.test.mjs
-node lv-file-format/docs/build.mjs
-node lv-file-format/docs/build.mjs --check
+node --test docs/build.test.mjs
+node docs/build.mjs
+node docs/build.mjs --check
 ```
 
-Edit viewer sources in `docs/web/`, including the authored `template.html`,
-not the generated `docs/index.html`.
-Regenerate and include that standalone page whenever its definitions, viewer,
-or builder change. It must open directly with `file://`, without fetching data
-or loading external scripts, fonts, or styles.
+Edit viewer sources in `docs/web/`, including the authored `template.html`.
+Regenerate locally whenever its definitions, viewer, or builder change; the
+standalone output is written under the Git-ignored `target/` directory. It must
+open directly with `file://`, without fetching data or loading external
+scripts, fonts, or styles.
 
 Check affected navigation, release comparisons, field values, and evidence in
 a browser after viewer changes. Comparison is off by default. Rust checks and
 generated LLM context updates still follow the root instructions when Rust
 sources or Cargo metadata change.
 
-See `docs/index.md` for the authoring structure and publication setup.
+See `docs/index.md` for the authoring structure and local generation steps.

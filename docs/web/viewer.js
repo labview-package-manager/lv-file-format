@@ -379,8 +379,7 @@ for (const structure of atlas.binary.structures) {
   $(target).append(element);
 }
 $('references').replaceChildren(...sourceList([
-  'lv-file-format/THIRD_PARTY_NOTICES.md',
-  'docs/decisions/0050-shared-labview-format-crate.md',
-  'lv-file-format/docs/index.md',
+  'THIRD_PARTY_NOTICES.md',
+  'docs/index.md',
 ]).children);
 render();
