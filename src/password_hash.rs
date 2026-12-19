@@ -248,8 +248,21 @@ impl OwnedRsrc {
 mod tests {
     use super::*;
     use crate::{FileType, Lvsr, RsrcBuilder, encode_zlib};
+    use std::{collections::hash_map::RandomState, hash::BuildHasher, sync::OnceLock};
 
-    const SALT: [u8; 12] = [3, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0];
+    fn salt() -> &'static [u8; 12] {
+        static SALT: OnceLock<[u8; 12]> = OnceLock::new();
+        SALT.get_or_init(|| {
+            let randomizer = RandomState::new();
+            let count =
+                |index| u32::from(randomizer.hash_one(index).to_le_bytes()[0] % 4).to_le_bytes();
+            let mut salt = [0; 12];
+            salt[..4].copy_from_slice(&count(0u8));
+            salt[4..8].copy_from_slice(&count(1u8));
+            salt[8..].copy_from_slice(&count(2u8));
+            salt
+        })
+    }
 
     fn libn(names: &[&[u8]]) -> Vec<u8> {
         let mut payload = (names.len() as u32).to_be_bytes().to_vec();
@@ -304,10 +317,10 @@ mod tests {
 
     #[test]
     fn verifies_and_recovers_the_salt() {
-        for salt in [&SALT[..], &[]] {
-            let rsrc = OwnedRsrc::parse(&vi(salt)).unwrap();
+        for expected_salt in [salt().as_slice(), &[]] {
+            let rsrc = OwnedRsrc::parse(&vi(expected_salt)).unwrap();
             let found = rsrc.verify_password_hashes().unwrap().unwrap();
-            assert_eq!(found.as_bytes(), salt);
+            assert_eq!(found.as_bytes(), expected_salt);
         }
     }
 
@@ -328,8 +341,8 @@ mod tests {
 
     #[test]
     fn refreshing_after_an_lvsr_edit_matches_an_independent_computation() {
-        let mut rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
-        let salt = rsrc.verify_password_hashes().unwrap().unwrap();
+        let mut rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
+        let password_salt = rsrc.verify_password_hashes().unwrap().unwrap();
 
         let mut record = rsrc.section(b"LVSR", 0).unwrap().data().to_vec();
         Lvsr::patch_vi_flags2(&mut record, |flags| flags | (1 << 10)).unwrap();
@@ -341,21 +354,24 @@ mod tests {
             "the edit must break the stored hashes"
         );
 
-        rsrc.refresh_password_hashes(&salt).unwrap();
+        rsrc.refresh_password_hashes(&password_salt).unwrap();
         let expected = bdpw(
             md5_of(&[b"secret"]),
             b"a.lvlib:b.lvclass",
             &record,
-            &SALT,
+            salt(),
             b"block diagram heap content",
         );
         assert_eq!(rsrc.section(b"BDPW", 0).unwrap().data(), expected);
-        assert_eq!(rsrc.verify_password_hashes().unwrap().unwrap(), salt);
+        assert_eq!(
+            rsrc.verify_password_hashes().unwrap().unwrap(),
+            password_salt
+        );
     }
 
     #[test]
     fn refreshing_after_a_heap_edit_changes_only_hash_2() {
-        let mut rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
+        let mut rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
         let salt = rsrc.verify_password_hashes().unwrap().unwrap();
         let before = rsrc.section(b"BDPW", 0).unwrap().data().to_vec();
 
@@ -377,7 +393,7 @@ mod tests {
 
     #[test]
     fn refreshing_an_unedited_file_leaves_it_byte_identical() {
-        let bytes = vi(&SALT);
+        let bytes = vi(salt());
         let mut rsrc = OwnedRsrc::parse(&bytes).unwrap();
         let salt = rsrc.verify_password_hashes().unwrap().unwrap();
         rsrc.refresh_password_hashes(&salt).unwrap();
@@ -387,7 +403,7 @@ mod tests {
     #[test]
     fn refuses_files_whose_hashes_do_not_verify() {
         // hash_1 wrong: a small limit keeps the failed search cheap.
-        let mut rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
+        let mut rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
         let mut payload = rsrc.section(b"BDPW", 0).unwrap().data().to_vec();
         payload[20] ^= 1;
         rsrc.section_mut(b"BDPW", 0).unwrap().set_data(payload);
@@ -397,7 +413,7 @@ mod tests {
         ));
 
         // hash_2 wrong while hash_1 verifies.
-        let mut rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
+        let mut rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
         let mut payload = rsrc.section(b"BDPW", 0).unwrap().data().to_vec();
         payload[40] ^= 1;
         rsrc.section_mut(b"BDPW", 0).unwrap().set_data(payload);
@@ -407,14 +423,25 @@ mod tests {
         ));
 
         // A salt outside the searched range is not found, not guessed.
-        let rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
-        assert!(rsrc.verify_password_hashes_within(3).is_err());
-        assert!(rsrc.verify_password_hashes_within(4).is_ok());
+        let rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
+        let largest_count = [
+            u32::from_le_bytes(salt()[..4].try_into().unwrap()),
+            u32::from_le_bytes(salt()[4..8].try_into().unwrap()),
+            u32::from_le_bytes(salt()[8..].try_into().unwrap()),
+        ]
+        .into_iter()
+        .max()
+        .unwrap();
+        assert!(rsrc.verify_password_hashes_within(largest_count).is_err());
+        assert!(
+            rsrc.verify_password_hashes_within(largest_count + 1)
+                .is_ok()
+        );
     }
 
     #[test]
     fn refuses_unknown_block_layouts_and_a_missing_block() {
-        let mut rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
+        let mut rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
         rsrc.section_mut(b"BDPW", 0).unwrap().set_data(vec![0; 64]);
         assert!(matches!(
             rsrc.verify_password_hashes(),
@@ -436,15 +463,16 @@ mod tests {
     fn handles_pre_8_0_blocks_without_hash_2_and_files_without_a_heap() {
         let lvsr = lvsr();
         let password = md5_of(&[b""]);
-        let hash_1 = md5_of(&[&password, b"", &lvsr, &SALT]);
+        let expected_salt = salt();
+        let hash_1 = md5_of(&[&password, b"", &lvsr, expected_salt]);
         let bytes = RsrcBuilder::new(FileType::Vi)
             .add_section(*b"LVSR", 0, lvsr.clone())
             .add_section(*b"BDPW", 0, [password, hash_1].concat())
             .build()
             .unwrap();
         let rsrc = OwnedRsrc::parse(&bytes).unwrap();
-        let salt = rsrc.verify_password_hashes().unwrap().unwrap();
-        assert_eq!(salt.as_bytes(), SALT);
+        let recovered_salt = rsrc.verify_password_hashes().unwrap().unwrap();
+        assert_eq!(recovered_salt.as_bytes(), expected_salt.as_slice());
 
         // With hash_2 present and no heap, hash_2 is MD5 of nothing.
         let hash_2 = md5_of(&[]);
@@ -461,7 +489,7 @@ mod tests {
 
     #[test]
     fn rejects_a_truncated_library_names_block() {
-        let mut rsrc = OwnedRsrc::parse(&vi(&SALT)).unwrap();
+        let mut rsrc = OwnedRsrc::parse(&vi(salt())).unwrap();
         let names = rsrc.section(b"LIBN", 0).unwrap().data().to_vec();
         for len in 0..names.len() {
             rsrc.section_mut(b"LIBN", 0)
