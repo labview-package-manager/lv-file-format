@@ -13,6 +13,9 @@ alone does not establish support for every file saved by that release.
 Different blocks and fields can change at different boundaries; RSRC container
 format versions are also distinct from LabVIEW application releases.
 
+The proposed direction for a typed consumer-facing query layer is recorded in
+[decision 0001](decisions/0001-consumer-facing-query-api.md).
+
 ### Proposed design
 
 - Model changes per block or record, using the saved LabVIEW `Version` and,
