@@ -155,6 +155,13 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   was tested absent in 7.1 and present in 8.6 beta 7. The `>= 8.0` condition is
   its code, so the build where it first appears is not established.
 
+- **Native XML conventions.** labview-mcp's `docs/lvproj-structure.md` (65 project
+  files) and `docs/lvlib-lvclass-structure.md` (318 library and class files) gave
+  the item types, containment, URL resolution, scope enumeration, friends list,
+  inheritance representations and the six-bit string encoding. Its counts are
+  its own measurements and were not repeated; its lvlib summary still lists
+  scope value 4 as open after correcting it to Community earlier in the same
+  document.
 - **Fixture corpus.** WireLint's project-created fixtures were read in place with a
   survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
   files; observations are labelled as such in the atlas.
