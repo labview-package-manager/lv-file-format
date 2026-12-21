@@ -66,7 +66,8 @@ item 5).
 3. **View.** Add the group and its queries on top of the reader. Test the view
    with synthetic input, including absent values, wrong property types and the
    wrong file kind.
-4. **Validate on real files.** Run an example over a corpus: `survey` for
+4. **Validate on real files.** Run an example over a corpus, including the local
+   samples repository when it is cloned (see CONTRIBUTING.md): `survey` for
    binary files, `hierarchy` for classes, `library` for libraries (add a small
    example for a new view). Record which corpus and LabVIEW version a result
    came from, and do not copy corpus files into this repository.

@@ -56,6 +56,34 @@ Before researching or changing a format interpretation:
   and do not copy the files here. Open questions are tracked in
   [docs/research-register.md](docs/research-register.md).
 
+## Sample corpus and LabVIEW
+
+LabVIEW must never run in this repository's tests, examples, scripts or
+pipelines, and agents must not start it or call tools that drive it. Doing so
+may violate its license terms. Validation means decoding files that already
+exist.
+
+Project-created LabVIEW samples (for example one VI per setting, saved at
+different LabVIEW versions) live in a separate repository and are produced by
+hand, outside this repository, by someone licensed to do so:
+
+- Clone that repository as `.reference-repos/lv-file-format-samples` (or point
+  `LV_SAMPLES_DIR` at it) and run `git pull --ff-only` before research, as for
+  the other reference clones. Never copy its files into this repository.
+- Each sample is named for its case, such as `sample-non-reentrant.vi`, and has a
+  manifest recording the case, the saved LabVIEW version, whether it was saved
+  for a previous version or by that version, and how it was made.
+- Use it to check doubts about parsing: run `cargo run --example survey --
+  <samples directory>` or the other examples, compare each case with its
+  baseline, and record the corpus, version and result in the research register
+  or the atlas.
+- `scripts/check-samples.sh` parses every file in the corpus and fails if one
+  does not. It is for a local pre-commit hook only, not CI. It skips quietly when
+  the corpus is absent. Install it from your own hook, for example by calling
+  the script from a `pre-commit` hook; do not rely on it in CI or make a change
+  depend on a corpus a clean checkout lacks.
+- Unit tests still use synthetic data and must pass without the corpus.
+
 ## Format atlas
 
 When adding or changing format readers, writers, version conditions, field
