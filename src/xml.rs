@@ -205,6 +205,11 @@ impl<'a> XmlDocument<'a> {
         })
     }
 
+    /// Returns the root element for views in this crate.
+    pub(crate) fn root(&self) -> roxmltree::Node<'_, 'a> {
+        self.document.root_element()
+    }
+
     /// Returns the container kind validated during parsing.
     pub fn kind(&self) -> XmlKind {
         self.kind

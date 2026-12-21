@@ -77,3 +77,14 @@ data and configured size limits would remain separate errors.
   does not imply complete LabVIEW-version coverage.
 - Implementation should be incremental, adding views around demonstrated
   consumer workflows rather than creating a broad abstraction in advance.
+
+## Follow-up: class view
+
+`XmlDocument::class()` adds the first XML slice. It returns an immutable
+`ClassView` that resolves the saved version once and groups lazy queries as
+`metadata()`, `hierarchy()`, `members()` and `private_data()`. Absent
+properties are `None`; layouts the crate cannot read, such as a history whose
+fields are not plain scalars, are `Unsupported`, while `hierarchy().current_parent()`
+keeps working for those classes. Library and project views remain open. The
+view reads the XML tree only; resolving parent `URL`s to files stays with the
+caller, as the hierarchy example shows.

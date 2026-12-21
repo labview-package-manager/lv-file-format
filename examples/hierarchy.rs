@@ -26,6 +26,7 @@ struct ClassInfo {
     history_versions: Vec<String>,
     history_error: Option<String>,
     versions_unsupported: bool,
+    fields: String,
 }
 
 fn collect(dir: &Path, found: &mut Vec<PathBuf>) {
@@ -84,23 +85,37 @@ fn text(parts: &[Vec<u8>]) -> String {
 fn read(path: &Path) -> Result<ClassInfo, String> {
     let bytes = fs::read(path).map_err(|error| error.to_string())?;
     let document = XmlDocument::parse(&bytes, XmlKind::Class).map_err(|error| error.to_string())?;
+    let class = document.class().map_err(|error| error.to_string())?;
+    let hierarchy = class.hierarchy();
     let mut info = ClassInfo {
-        version: document
-            .version()
-            .map(|version| format!("{}.{}", version.major, version.minor))
-            .unwrap_or_default(),
-        items: document
+        version: format!("{}.{}", class.version().major, class.version().minor),
+        items: hierarchy
             .parent_items()
             .into_iter()
             .map(|item| (item.name, item.url))
             .collect(),
         ..ClassInfo::default()
     };
-    match document.current_parent() {
+    info.fields = match class.private_data().fields() {
+        Ok(Some(fields)) => fields
+            .iter()
+            .map(|field| {
+                format!(
+                    "{}:{:#04x}",
+                    String::from_utf8_lossy(&field.label),
+                    field.type_code
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", "),
+        Ok(None) => "no private data".to_owned(),
+        Err(error) => format!("unreadable ({error})"),
+    };
+    match hierarchy.current_parent() {
         Ok(parent) => info.history_parent = parent.map(|parent| text(&parent.name)),
         Err(error) => info.history_error = Some(error.to_string()),
     }
-    match document.class_history() {
+    match hierarchy.history() {
         Ok(Some(history)) => {
             info.history_versions = history
                 .entries
@@ -178,6 +193,7 @@ fn main() -> ExitCode {
                 children.entry(target).or_default().push(key.clone());
             }
         }
+        println!("  fields: {}", info.fields);
         match (&info.history_parent, &info.history_error) {
             (Some(parent), _) => {
                 history_ok += 1;
