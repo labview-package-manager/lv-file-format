@@ -2,6 +2,7 @@
 
 mod blocks;
 mod bytes;
+mod class_history;
 mod default_data;
 mod error;
 pub mod heap;
@@ -21,6 +22,7 @@ pub use blocks::{
     parse_strg_description,
 };
 pub use bytes::{Reader, Writer};
+pub use class_history::{ClassHistory, HistoryEntry, ParentSection};
 pub use default_data::{DefaultStringValue, DefaultStrings, read_default_strings};
 pub use error::{Error, Result};
 pub use heap::arrows::{LabelArrow, read_label_arrows, validate_front_panel_targets};
@@ -40,6 +42,6 @@ pub use version::Version;
 pub use vi::{Vi, ViConnectorPane, ViDiagram, ViMetadata};
 pub use vi_tags::SOURCE_ONLY_TAG;
 pub use xml::{
-    ENCODED_HEADER_LEN, EncodedProperty, XmlDocument, XmlKind, decode_flattened_text,
+    ENCODED_HEADER_LEN, EncodedProperty, ParentItem, XmlDocument, XmlKind, decode_flattened_text,
     encode_flattened_text,
 };

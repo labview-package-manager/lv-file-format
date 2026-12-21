@@ -139,7 +139,11 @@ second pass by decision on 2026-12-21.
 | U51 | Inner format of the `NI_IconEditor` layer data in `VITS` | 4,756 bytes in 7 corpus files; layers and editable text items not decoded |
 | U52 | The 1-bit image rule and the off-cube colour choice in `NI.Lib.Icon` | labview-mcp tried many metrics without reproducing LabVIEW |
 | U53 | The 25 constant bytes after the version word in every `Bin` property envelope | Identical in all 8 corpus properties and in labview-mcp's fixtures; labview-mcp copies them verbatim |
-| U54 | The `Geneology` entry details: the u16 1, the zero byte after the version, the padding rules, and the parent section's trailing version word | Only the header, entry count and parent sections were checked on the corpus |
+| U54 | The `Geneology` entry details: the u16 1, the zero byte after the version, the nine zero bytes in the parent trailer, and the padding rules | The full walk was confirmed on 14 of 31 labview-mcp classes and 2 WireLint classes; the parent search worked on all |
 | U55 | Whether the `Geneology` layout holds for classes with typedef, cluster or array fields | labview-mcp writes only scalar-field entries and refuses the rest |
 | U56 | `NI.LVClass.ParentClassLinkInfo` was not in the WireLint corpus, so its envelope and names were not checked | Older classes only (saved before 20.0) |
 | U57 | Whether `Bin` properties on library items and folders share the envelope | Only class members were sampled |
+| U58 | What the class-name strings after a parent trailer mean | The class's own name in two classes, six qualified names (parent chain and a template class) in an Actor Framework message class |
+| U59 | Parent paths other than the empty path | Every sampled parent section holds an empty path, even for `vi.lib` parents, while the `Parent` item URL has the real one |
+| U60 | Default data sizes for cluster, refnum and type definition fields in history entries | 17 of 31 classes; belongs to the deferred flattened-data pass |
+| U61 | Whether implemented interfaces appear anywhere in the history | The one class with two `Parent` items had a single history parent |
