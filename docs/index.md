@@ -25,7 +25,7 @@ It is not a complete specification of every file accepted by LabVIEW.
 | Area | Documented coverage | Remaining limits |
 |---|---|---|
 | RSRC container | Header, block and section directory entries, coding, validation and writing/preservation notes | Not every information-region field is mapped |
-| `LVSR`, `BDPW`, `STRG` | Selected metadata offsets, flags, hash chunks, optional hash verification/refresh notes and description strings | Historical layouts are partial; the pre-4.0 string-list layout is not drawn |
+| `LVSR`, `BDPW`, `STRG` | Selected metadata offsets, flags, hash chunks, optional hash verification/refresh notes and description strings | Historical layouts are partial; the pre-4.0 string-list reader branch is described but not drawn |
 | `CONP`, `DTHP`, `VCTP` | Connector reference, heap type slice, flat pool and top-level table | Selected descriptor bodies only |
 | Type Descriptor | Shared entry header, selected type codes, array/cluster and Function notes | No complete type catalog; label extraction is heuristic |
 | `LIvi`, `LIbd`, `LIfp`, `LIds` | Shared list grammar, object header, version branches, `VILB` and `IUVI` tail notes | Other tails are preserved only in tolerant mode, not semantically decoded |

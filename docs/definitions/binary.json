@@ -58,7 +58,7 @@
       "guide": [
         ["Container traversal", "Follow the header chain to the final information region, then its block-info header and block table. Block and section counts are stored minus one; each block entry points to its section table."],
         ["Section encoding", "A section directory entry points to a u32 stored-length prefix in the data region. The following bytes are the stored payload. Raw and zlib coding are selected by the caller, not auto-detected from a universal block flag. Zlib coding adds a u32 inflated-length prefix before the compressed stream."],
-        ["Reading and validation", "Rsrc::parse validates bounds and uses configurable limits. Strict mode additionally checks header-copy equality, header ordering/alignment and data-region constraints. Duplicate blocks or section indices are rejected by unique lookup accessors rather than silently selecting one."],
+        ["Reading and validation", "Rsrc::parse validates bounds and uses configurable limits; the default decoded-section size limit is 64 MiB. Strict mode additionally checks header-copy equality, header ordering/alignment and data-region constraints. Duplicate blocks or section indices are rejected by unique lookup accessors rather than silently selecting one. Reading one record does not validate unrelated resource contents."],
         ["Writing and preservation", "OwnedRsrc preserves untouched section bytes and the block-info table. An unmodified parsed container writes back exactly; edits can repack payload offsets and padding. Recompress only edited sections because identical decoded data need not produce identical compressed bytes. Whole-block add/remove operations require a contiguous block list; removing named sections is rejected."],
         ["New containers", "RsrcBuilder creates format-3 containers from explicit sections. This documents the crate's writer contract, not every layout that LabVIEW may produce."]
       ],
@@ -80,6 +80,10 @@
       "totalByRelease": {"6": "68 bytes nominal", "7": "96 bytes nominal", "10": "136 bytes nominal", "14": "137 bytes nominal"},
       "note": "Additional trailing bytes can exist beyond the nominal size and must be preserved. Hatched regions are not described here, not necessarily unknown to other references.",
       "sources": ["src/blocks.rs", "src/version.rs", "THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Accessor contract", "The accessor requires a unique LVSR block with a single section at index 0 and interprets its raw payload. The current decoder requires at least 68 bytes; missing, ambiguous or truncated data is an error. It does not interpret other resource contents."],
+        ["Flag interpretations", "viFlags2 bit 10 is SourceOnly and bit 29 is automatic error handling. instrState bit 9 is DebugCapable. The bit 29 breakpoint interpretation follows pylavi; pylabview leaves that bit unknown. These are selected reader interpretations, not a complete cross-version flag catalog."]
+      ],
       "fields": [
         {"id": "version", "name": "version", "offset": 0, "size": 4, "type": "packed u32", "description": "Packed major, minor, bugfix, stage and build fields.", "values": [["0x21008000", "21.0 release, build 0"], ["0x21019234", "21.0.1 release, build 1234"]], "valueNote": "Illustrative words from version.rs tests, independent of the selected release context."},
         {"id": "exec", "name": "execFlags", "offset": 4, "size": 4, "type": "u32 / flags", "description": "Execution flags. Individual meanings are not assigned in this initial reference.", "values": [], "valueNote": "Unlabelled bits must not be assumed reserved or zero."},
@@ -112,10 +116,14 @@
     {
       "id": "STRG", "title": "Description strings", "kind": "block", "coordinate": "decoded section payload",
       "description": "The first description string in the section.",
-      "coverage": "The selected snapshots all use the >= 4.0 decoder branch. The older layout is not included.",
+      "coverage": "The selected snapshots all use the >= 4.0 decoder branch. The guide also describes the current pre-4.0 reader branch; it is not shown in the diagram.",
       "total": "4 + N bytes for first string",
       "note": "This does not imply the complete section ends after the first string. Widths are schematic, not to scale.",
       "sources": ["src/blocks.rs"],
+      "guide": [
+        ["Description and version branches", "The accessor reads the first string of the raw STRG section at index 0 as the VI description. For versions before 4.0, the decoder reads a u32 string count followed by a u8 length for the first string; a zero count has no description. From 4.0 it reads a u32 length at the start of the section, as shown in the diagram. Lengths count bytes, not characters."],
+        ["Reader errors", "The version is obtained from LVSR. Missing section 0, invalid version data and truncated string records are errors; an absent STRG block is distinct from a malformed one. The reader does not establish a universal text encoding."]
+      ],
       "fields": [
         {"id": "length", "name": "length", "offset": 0, "size": 4, "type": "u32", "description": "Length in bytes of the following description.", "values": [["0", "Empty description"], ["5", "Five description bytes follow"]], "valueNote": "Illustrative lengths; available payload bytes constrain the actual value."},
         {"id": "text", "name": "description", "offset": 4, "size": "N", "type": "byte sequence", "description": "The next N bytes contain description text.", "values": [["48 65 6C 6C 6F", "Illustrative bytes spelling Hello"]], "valueNote": "The example does not establish a universal text encoding."}
@@ -155,12 +163,13 @@
       "description": "A scoped node stream using the same documented version-b grammar as FPHb, with diagram-specific object semantics.",
       "coverage": "Current version-b reader contract; release-specific applicability is not established.",
       "total": "One node / variable length", "note": "The grammar is shared, not a claim that front-panel and diagram objects have identical fields.",
-      "sources": ["src/heap.rs", "src/heap/graph.rs", "src/heap/arrows.rs"], "layout": "heap-node",
+      "sources": ["src/heap.rs", "src/heap/graph.rs", "src/heap/arrows.rs", "THIRD_PARTY_NOTICES.md"], "layout": "heap-node",
       "guide": [
         ["Section envelope", "Zlib-decode the section, then validate and remove the four-byte heap-length prefix."],
         ["Scoped node stream", "Open, leaf and matching close nodes form nested scopes. Document the repeated grammar once."],
         ["Class and tag namespaces", "Class 27 means diagram; field tag 164 means node list. Equal numeric identifiers in different namespaces must not be conflated."],
-        ["Saved values", "The heap reader extracts diagram-owned free-label bytes, terminal icon-style flags (object-flags bit 26), scalar string constants and path values. These are selected interpreted fields, not complete class schemas."],
+        ["Terminal display", "For an fPTerm object's objFlags, bit 26 (0x04000000) is set for icon style and clear for data-type style. This interpretation is based on the project's controlled VI comparisons described in THIRD_PARTY_NOTICES.md; cross-version applicability is not established."],
+        ["Saved values", "The heap reader extracts diagram-owned free-label bytes, scalar string constants with stdString display objects, and scalar path values. These are selected interpreted fields, not complete class schemas."],
         ["Structural graph", "DiagramGraph indexes object definitions and signals by saved UIDs. It retains parent, class, selected flags, DCO/primitive/call slots and constant data when available. Signals are multi-endpoint nets with saved state, not pairwise directed edges. Classless references do not replace definitions."],
         ["Graph validation and limits", "Malformed identities, duplicate definitions, ambiguous fields and invalid nesting return errors. Topology issues remain explicit: too few endpoints, unresolved or non-terminal endpoints, cross-diagram endpoints, duplicate endpoints and shared terminals. Current limits are 100000 objects, 100000 endpoints and depth 256. The graph does not establish execution order, terminal direction or dataflow semantics."],
         ["Label arrows", "A free label may carry an attachment reference whose attachment record names a target object. The reader resolves it after every definition is read. A constant terminal or display object resolves to its value DCO; a diagram arrow to a front-panel terminal resolves to that terminal's front-panel DCO in the FPHb namespace. Duplicate definitions, unresolved references and cross-diagram links are errors for labels the caller selects, and labels that belong to a control or terminal are skipped. Selecting labels is the caller's policy. Class 375 is the attachment, tag 619 the attachment reference, tag 618 its target, and class 284 the front-panel pane; their saved meaning is the project's own reading and is not independently verified."]
@@ -237,7 +246,10 @@
       "description": "VI-level link objects, sharing the list grammar with LIbd, LIfp and LIds.",
       "coverage": "Current version-dependent reader/writer branches, not verified historical snapshots.",
       "total": "variable", "note": "The RSRC accessor reads section 0 and obtains the LabVIEW release from LVSR. Object padding is relative to the section start.",
-      "sources": ["src/links.rs", "src/rsrc.rs"], "layout": "link-section"
+      "sources": ["src/links.rs", "src/rsrc.rs", "THIRD_PARTY_NOTICES.md"], "layout": "link-section",
+      "guide": [
+        ["Owning-library paths", "A VILB object's PTH0 path can identify the owning library. In the observed relative owner-path convention the base is the VI file itself and each empty component ascends one level. This interpretation is specific to these owner links, not a general rule for every embedded path; see THIRD_PARTY_NOTICES.md."]
+      ]
     },
     {
       "id": "LIbd", "title": "Block-diagram links", "kind": "block", "coordinate": "raw link section",
