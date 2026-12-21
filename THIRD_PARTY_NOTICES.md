@@ -155,6 +155,10 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   was tested absent in 7.1 and present in 8.6 beta 7. The `>= 8.0` condition is
   its code, so the build where it first appears is not established.
 
+- **Fixture corpus.** WireLint's project-created fixtures were read in place with a
+  survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
+  files; observations are labelled as such in the atlas.
+
 Where the references could not settle a field, the atlas keeps it as a named,
 opaque span instead of naming a meaning. Disagreements and open questions are
 listed in [docs/research-register.md](docs/research-register.md).

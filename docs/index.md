@@ -50,8 +50,9 @@ against a saved file of that release.
 
 In particular, the binary reference includes historical `LVSR` sizes for
 6.0.1, 7.1, 10.0 release and 14.0 (the 120-byte 8.0 to 10.0 beta and 144-byte
-15.0 sizes are noted in text only), but has no verified 24.0-specific binary
-snapshot. The XML reference includes selected library/class fixtures carrying
+15.0 sizes are noted in text only), and a 24.0 context built from a read-only survey of 53 WireLint fixtures
+(see the [research register](research-register.md)); that corpus is the only
+binary snapshot and was not independently saved for format research. The XML reference includes selected library/class fixtures carrying
 `LVVersion="24008000"` (24.0 release); it is not a complete 24.0 XML schema.
 
 ## Authoring

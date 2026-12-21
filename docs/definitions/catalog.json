@@ -11,7 +11,8 @@
         {"id": "6", "label": "6.0.1"},
         {"id": "7", "label": "7.1"},
         {"id": "10", "label": "10.0 release"},
-        {"id": "14", "label": "14.0"}
+        {"id": "14", "label": "14.0"},
+        {"id": "24", "label": "24.0 (project fixtures)"}
       ],
       "defaultRelease": "14",
       "defaultType": "vi",

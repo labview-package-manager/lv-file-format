@@ -50,6 +50,11 @@ Before researching or changing a format interpretation:
   or substantial text.
 - Keep source claims distinct from project measurements and unverified
   interpretations in the notices and format definitions.
+- To check definitions against saved files, run `cargo run --example survey --
+  <directory>` over a corpus (for example WireLint's `tests/fixtures`). It only
+  reads the files; record which corpus and LabVIEW version a result came from,
+  and do not copy the files here. Open questions are tracked in
+  [docs/research-register.md](docs/research-register.md).
 
 ## Format atlas
 
