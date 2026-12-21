@@ -466,13 +466,16 @@ fn survey(path: &Path, report: &mut Report, per_file: bool) {
 
     if per_file {
         println!(
-            "{} exec={:#010x} flags2={:#010x} state={:#010x} type={} len={}",
+            "{} version={}.{} exec={:#010x} flags2={:#010x} state={:#010x} type={} len={} tail={}",
             path.display(),
+            version.major,
+            version.minor,
             lvsr.exec_flags(),
             lvsr.vi_flags2(),
             lvsr.instrument_state(),
             lvsr.vi_type(),
-            raw.len()
+            raw.len(),
+            hex(raw.get(136..).unwrap_or_default())
         );
     }
 }
