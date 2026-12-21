@@ -17,7 +17,7 @@ mod vi_tags;
 mod xml;
 
 pub use blocks::{
-    Bdpw, Dthp, GLOBAL_VI_TYPE, Lvsr, POLYMORPHIC_VI_TYPE, parse_conp_type_id,
+    Bdpw, Dthp, GLOBAL_VI_TYPE, Lvsr, POLYMORPHIC_VI_TYPE, Reentrancy, parse_conp_type_id,
     parse_strg_description,
 };
 pub use bytes::{Reader, Writer};
