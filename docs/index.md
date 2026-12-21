@@ -38,7 +38,7 @@ It is not a complete specification of every file accepted by LabVIEW.
 | `VITS`, `TRec` | Saved tags and text-record layouts (lvkit) | Reference-derived only; not read by the crate |
 | Control defaults | Type-resolution chain, flattened strings, array/cluster traversal and failure handling | Unsupported type kinds remain explicit per-control errors |
 | Diagram graph | Identity, saved multi-endpoint nets, retained fields, topology issues and limits | No execution or dataflow semantics |
-| Native XML | Project/library/class roots, selected scoped properties, member URLs, reader contracts, and labview-mcp's measured item types, scope, inheritance and build-specification conventions | No complete schema, embedded payload decoder or historical schema comparison; the project rules were not checked against a project file here |
+| Native XML | Project/library/class roots, selected scoped properties, member URLs, reader contracts, and labview-mcp's measured item types, scope, inheritance and build-specification conventions, and the Bin property envelope, class private data control and mutation history layout | No complete schema, embedded payload decoder or historical schema comparison; the project rules were not checked against a project file here |
 
 Disagreements between references and open questions are tracked in the
 [format research register](research-register.md). Class identifiers, field tags

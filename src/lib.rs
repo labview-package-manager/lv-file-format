@@ -39,4 +39,7 @@ pub use vctp::Vctp;
 pub use version::Version;
 pub use vi::{Vi, ViConnectorPane, ViDiagram, ViMetadata};
 pub use vi_tags::SOURCE_ONLY_TAG;
-pub use xml::{XmlDocument, XmlKind};
+pub use xml::{
+    ENCODED_HEADER_LEN, EncodedProperty, XmlDocument, XmlKind, decode_flattened_text,
+    encode_flattened_text,
+};
