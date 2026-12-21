@@ -15,17 +15,15 @@ const EMPTY_PASSWORD_MD5: [u8; 16] = [
     0xd4, 0x1d, 0x8c, 0xd9, 0x8f, 0x00, 0xb2, 0x04, 0xe9, 0x80, 0x09, 0x98, 0xec, 0xf8, 0x42, 0x7e,
 ];
 
-/// Reentrancy setting encoded by `execFlags` bits 5, 7 and 24.
-///
-/// Only the three combinations measured by labview-mcp are recognised; see
+/// Reentrancy setting encoded by `execFlags` bits 5, 7 and 24; see
 /// [`Lvsr::reentrancy`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Reentrancy {
-    /// Bits 5 and 7 are clear.
+    /// Neither bit 5 nor bit 24 is set.
     NonReentrant,
-    /// Bits 5 and 7 are set.
+    /// Bit 5 or bit 24 is set, and so is bit 7.
     SharedClones,
-    /// Bits 5 and 24 are set and bit 7 is clear.
+    /// Bit 5 or bit 24 is set and bit 7 is clear.
     PreallocatedClones,
 }
 
@@ -160,15 +158,19 @@ impl Lvsr {
 
     /// Decodes the reentrancy setting from `execFlags` bits 5, 7 and 24.
     ///
-    /// Returns `None` for combinations that no reference measured, rather than
-    /// guessing, for example bit 24 set while bit 5 is clear.
-    pub fn reentrancy(&self) -> Option<Reentrancy> {
+    /// A VI is reentrant when bit 5 (`IsReentrant`) or bit 24 (`SaveParallel`)
+    /// is set; bit 7 then selects shared over preallocated clones, and is
+    /// ignored on a non-reentrant VI, where it can be a stale leftover. This
+    /// follows pylavi's checks and lvkit's survey of 4,799 files, in which no
+    /// file sets both bits and 206 VIs that LabVIEW requires to be reentrant
+    /// set only bit 24. labview-mcp's measured writes (bits 5 and 7 for shared,
+    /// bits 5 and 24 for preallocated) are consistent with the rule.
+    pub fn reentrancy(&self) -> Reentrancy {
         let bit = |n: u32| self.exec_flags & (1 << n) != 0;
-        match (bit(5), bit(7), bit(24)) {
-            (false, false, false) => Some(Reentrancy::NonReentrant),
-            (true, true, _) => Some(Reentrancy::SharedClones),
-            (true, false, true) => Some(Reentrancy::PreallocatedClones),
-            _ => None,
+        match (bit(5) || bit(24), bit(7)) {
+            (false, _) => Reentrancy::NonReentrant,
+            (true, true) => Reentrancy::SharedClones,
+            (true, false) => Reentrancy::PreallocatedClones,
         }
     }
 
@@ -372,22 +374,24 @@ mod tests {
         assert_eq!(lvsr.exec_priority(), 5);
         assert_eq!(lvsr.preferred_exec_system(), -1);
         assert_eq!(lvsr.inline_storage(), Some(2));
-        assert_eq!(lvsr.reentrancy(), Some(Reentrancy::PreallocatedClones));
+        assert_eq!(lvsr.reentrancy(), Reentrancy::PreallocatedClones);
         assert_eq!(Lvsr::parse(&payload[..68]).unwrap().inline_storage(), None);
     }
 
     #[test]
-    fn reentrancy_recognises_only_measured_combinations() {
+    fn reentrancy_follows_either_reentrant_bit_and_the_shared_bit() {
         let decode = |exec: u32| {
             let mut payload = vec![0u8; 68];
             payload[4..8].copy_from_slice(&exec.to_be_bytes());
             Lvsr::parse(&payload).unwrap().reentrancy()
         };
-        assert_eq!(decode(0), Some(Reentrancy::NonReentrant));
-        assert_eq!(decode((1 << 5) | (1 << 7)), Some(Reentrancy::SharedClones));
-        assert_eq!(decode(1 << 5), None);
-        assert_eq!(decode(1 << 24), None);
-        assert_eq!(decode(1 << 7), None);
+        assert_eq!(decode(0), Reentrancy::NonReentrant);
+        assert_eq!(decode(1 << 7), Reentrancy::NonReentrant);
+        assert_eq!(decode((1 << 5) | (1 << 7)), Reentrancy::SharedClones);
+        assert_eq!(decode((1 << 24) | (1 << 7)), Reentrancy::SharedClones);
+        assert_eq!(decode(1 << 5), Reentrancy::PreallocatedClones);
+        assert_eq!(decode(1 << 24), Reentrancy::PreallocatedClones);
+        assert_eq!(decode((1 << 5) | (1 << 24)), Reentrancy::PreallocatedClones);
     }
 
     #[test]

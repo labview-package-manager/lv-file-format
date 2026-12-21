@@ -17,7 +17,7 @@ and [FixtureClass.lvclass](https://github.com/felipefoz/wire-lint/blob/main/test
 | [pylavi](https://github.com/marcpage/pylavi) | Public domain | `LVSR` flag semantics, `BDPW`, container invariants |
 | [labview-mcp](https://github.com/Zuehlke/labview-mcp) | MIT, see its [license](https://github.com/Zuehlke/labview-mcp/blob/main/LICENSE) | Measured corrections, connector-pane tables, heap and diagram research |
 | [lvpm](https://github.com/labview-package-manager/lvpm) | MIT OR Apache-2.0 | Link-section and `PTH0` layouts, writable container behavior |
-| [lvkit](https://github.com/pragmatest-dev/lvkit) | not reviewed | Cross-check of the free-label and owned-label distinction |
+| [lvkit](https://github.com/pragmatest-dev/lvkit) | Apache-2.0, see its [license](https://github.com/pragmatest-dev/lvkit/blob/main/LICENSE) | Cross-check of the free-label and owned-label distinction; saved tags, heap format 3, text records, reentrancy, window behaviour, link flags and refnum evidence |
 
 The current research and attribution guidance is in this repository's
 [contributor guide](CONTRIBUTING.md). The historical shared-crate decision is
@@ -92,7 +92,7 @@ LabVIEW (decision 0050, Part 2).
 Consulted on 2026-12-21 in the existing `.reference-repos/` clones, without
 pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
 `55acb23` (2026-11-19), labview-mcp `5d97fa3` (2026-12-15) and lvpm `5aadaf9`
-(2026-12-13). lvkit was not present locally and was not consulted.
+(2026-12-13). lvkit was cloned for a later pass (see below).
 
 - **`LVSR` field map and sizes.** pylabview's `LVSRData` in
   [`LVinstrument.py`](https://github.com/mefistotelis/pylabview/blob/master/pylabview/LVinstrument.py)
@@ -165,6 +165,17 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
 - **Fixture corpus.** WireLint's project-created fixtures were read in place with a
   survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
   files; observations are labelled as such in the atlas.
+
+- **lvkit pass.** Consulted on 2026-12-21 at revision `e65702c` (2026-12-19) in
+  `.reference-repos/lvkit`, mainly its `docs/_internal/design/labview-binary-format.md`
+  and `src/lvkit/parser/saved_tags.py`. It describes itself as built from
+  pylabview output and public NI documentation (its `PROVENANCE.md`); facts here are
+  its corpus findings, restated without copying text or code. They gave the `VITS`
+  layout, heap format 3 (`FPHc`/`BDHc`), the `TRec` layout, the pre-9.0 `DTHP`
+  pool, the reentrancy rule, the verified `viType` codes, the conflicting window
+  behaviour reading, link flag bit 2 and the pre-8.6 heap-to-VI `u32`, Function
+  descriptor flag bits and the user-defined and generic refnum bodies. Its counts
+  are its own measurements and were not repeated.
 
 Where the references could not settle a field, the atlas keeps it as a named,
 opaque span instead of naming a meaning. Disagreements and open questions are
