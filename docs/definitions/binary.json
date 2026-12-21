@@ -257,7 +257,7 @@
     {
       "id": "VITS", "title": "Saved tags", "kind": "block", "coordinate": "raw section payload",
       "description": "The tags a VI saves with its file: names with LabVIEW Variant values. pylabview expands the name as Virtual Instrument Tag Strings.",
-      "coverage": "Reference-derived from lvkit, which reads it for the Tag methods. The crate does not read this block.",
+      "coverage": "Reference-derived from lvkit, which reads it for the Tag methods. The crate does not read this block. The layout was checked against the 53 LabVIEW 24.0 files of the WireLint corpus: every block parses to its exact end, with one or two tags (NI.LV.All.SourceOnly in all 53 as a 21-byte Variant, NI_IconEditor in 7 at 4,756 bytes, and _ni_LastKnownOwningLVClassCluster in 1 at 56 bytes), each Variant carrying the file's own version word 0x24008000 and one type descriptor.",
       "total": "variable", "note": "A library or class stores its tags as Property elements of its XML file instead. pylabview fails to parse this block on most files and keeps it as binary; lvkit reads the binary form.",
       "sources": ["THIRD_PARTY_NOTICES.md"],
       "guide": [

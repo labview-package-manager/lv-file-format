@@ -74,6 +74,59 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// Walks a `VITS` block as lvkit describes it: a `u32` tag count, then per tag a
+/// `u32` name length and name, and a `u32` value size and flattened Variant.
+fn survey_tags(data: &[u8], report: &mut Report) {
+    let u32_at = |pos: usize| -> Option<usize> {
+        let bytes = data.get(pos..pos + 4)?;
+        usize::try_from(u32::from_be_bytes(bytes.try_into().ok()?)).ok()
+    };
+    let Some(count) = u32_at(0) else {
+        report.add("VITS", "shorter than four bytes");
+        return;
+    };
+    report.add("VITS tag count", count.to_string());
+    let mut pos = 4;
+    for _ in 0..count {
+        let Some(name_len) = u32_at(pos) else {
+            report.add("VITS", "name length runs past the block");
+            return;
+        };
+        let Some(name) = data.get(pos + 4..pos + 4 + name_len) else {
+            report.add("VITS", "name runs past the block");
+            return;
+        };
+        pos += 4 + name_len;
+        let Some(value_len) = u32_at(pos) else {
+            report.add("VITS", "value size runs past the block");
+            return;
+        };
+        let Some(value) = data.get(pos + 4..pos + 4 + value_len) else {
+            report.add("VITS", "value runs past the block");
+            return;
+        };
+        pos += 4 + value_len;
+        let name = String::from_utf8_lossy(name);
+        let version = value.get(..4).map_or_else(String::new, hex);
+        let types = value
+            .get(4..8)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map_or(0, u32::from_be_bytes);
+        report.add(
+            "VITS tags",
+            format!("{name}: {value_len} bytes, variant version {version}, {types} types"),
+        );
+    }
+    report.add(
+        "VITS",
+        if pos == data.len() {
+            "records end exactly at the block end"
+        } else {
+            "bytes remain after the last record"
+        },
+    );
+}
+
 fn survey(path: &Path, report: &mut Report, per_file: bool) {
     let Ok(bytes) = fs::read(path) else {
         report.add("failures", "unreadable file");
@@ -215,6 +268,10 @@ fn survey(path: &Path, report: &mut Report, per_file: bool) {
             Ok(None) => {}
             Err(error) => report.add("failures", format!("{block:?} links: {error}")),
         }
+    }
+
+    if let Ok(Some(vits)) = rsrc.single_section(b"VITS") {
+        survey_tags(vits.raw_data(), report);
     }
 
     if let Ok(Some(vctp)) = rsrc.vctp() {
