@@ -13,6 +13,12 @@ pub enum PathEncoding {
 }
 
 /// The path category encoded independently of the host operating system.
+///
+/// `PTH0` stores the kind as a `u16` (0 absolute, 1 relative, 2 not a path);
+/// `PTH1` and `PTH2` store a FourCC. pylabview says `PTH0` kinds can be 0..3
+/// but names only 0 and 1 as seen, and lvpm treats any other value as unknown.
+/// `PTH0` value 3 is mapped to [`PathKind::Unc`] here by analogy with the
+/// `unc ` tag; no reference confirms that.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PathKind {
     Absolute,
@@ -32,6 +38,36 @@ pub struct Pth {
 }
 
 impl Pth {
+    /// Returns the leading `<name>` component of an absolute path, such as `<vilib>`.
+    ///
+    /// lvpm and labview-mcp observe these symbolic roots as the first component
+    /// of kind-0 paths; which names exist is not exhaustively established.
+    pub fn symbolic_root(&self) -> Option<&[u8]> {
+        if self.kind != PathKind::Absolute {
+            return None;
+        }
+        self.components
+            .first()
+            .map(Vec::as_slice)
+            .filter(|name| name.len() >= 2 && name.starts_with(b"<") && name.ends_with(b">"))
+    }
+
+    /// Counts the leading empty components of a relative path.
+    ///
+    /// labview-mcp measured that each one means "up one level" from the file
+    /// that stores the path, where the file itself counts as the first level, so
+    /// a sibling of that file is stored as one empty component followed by its
+    /// name. Returns `None` for other kinds. Empty components after a name are
+    /// not interpreted.
+    pub fn relative_up_levels(&self) -> Option<usize> {
+        (self.kind == PathKind::Relative).then(|| {
+            self.components
+                .iter()
+                .take_while(|part| part.is_empty())
+                .count()
+        })
+    }
+
     /// Parses one complete PTH0, PTH1, or PTH2 record, rejecting trailing bytes.
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         let (path, consumed) = Self::parse_prefix(bytes)?;
@@ -199,6 +235,17 @@ fn encode_path_kind(kind: PathKind) -> &'static [u8; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exposes_symbolic_roots_and_relative_levels() {
+        let rooted = Pth::parse(b"PTH0\0\0\0\x10\0\0\0\x02\x07<vilib>\x03abc").unwrap();
+        assert_eq!(rooted.symbolic_root(), Some(b"<vilib>".as_slice()));
+        assert_eq!(rooted.relative_up_levels(), None);
+
+        let relative = Pth::parse(b"PTH0\0\0\0\x0a\0\x01\0\x03\0\0\x03abc").unwrap();
+        assert_eq!(relative.relative_up_levels(), Some(2));
+        assert_eq!(relative.symbolic_root(), None);
+    }
 
     #[test]
     fn parses_and_writes_all_supported_path_encodings() {
