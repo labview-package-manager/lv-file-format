@@ -1,13 +1,14 @@
 //! Read-only survey of LabVIEW binary files, used to check the format atlas
 //! against saved files.
 //!
-//! Usage: `cargo run --example survey -- <directory> [--files]`
+//! Usage: `cargo run --example survey -- <directory> [--files] [--check]`
 //!
 //! The directory is searched recursively for `.vi`, `.vim`, `.vit` and `.ctl`
 //! files. Nothing is copied or modified. The report counts, per saved
 //! version, `LVSR` sizes and flag bits, heap and `BDPW` blocks, link kinds and
 //! list identifiers, path kinds and type descriptor codes. With `--files`, one
-//! summary line per file is printed first. The output describes only the files
+//! summary line per file is printed first. With `--check` the exit status is
+//! non-zero when any file failed to parse, for use in a local pre-commit hook. The output describes only the files
 //! given, so state which corpus a result came from when recording it.
 
 use std::collections::BTreeMap;
@@ -479,10 +480,12 @@ fn survey(path: &Path, report: &mut Report, per_file: bool) {
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let Some(root) = args.next() else {
-        eprintln!("usage: survey <directory> [--files]");
+        eprintln!("usage: survey <directory> [--files] [--check]");
         return ExitCode::FAILURE;
     };
-    let per_file = args.any(|arg| arg == "--files");
+    let flags: Vec<String> = args.collect();
+    let per_file = flags.iter().any(|flag| flag == "--files");
+    let check = flags.iter().any(|flag| flag == "--check");
     let mut files = Vec::new();
     collect(Path::new(&root), &mut files);
     files.sort();
@@ -492,5 +495,14 @@ fn main() -> ExitCode {
     }
     println!("files found: {}", files.len());
     report.print();
+    if check
+        && report
+            .sections
+            .get("failures")
+            .is_some_and(|failures| !failures.is_empty())
+    {
+        eprintln!("survey --check: some files did not parse; see the failures section");
+        return ExitCode::FAILURE;
+    }
     ExitCode::SUCCESS
 }
