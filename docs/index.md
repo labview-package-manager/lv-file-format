@@ -59,6 +59,9 @@ In particular, the binary reference includes historical `LVSR` sizes for
 binary snapshot and was not independently saved for format research. The XML reference includes selected library/class fixtures carrying
 `LVVersion="24008000"` (24.0 release); it is not a complete 24.0 XML schema.
 
+Contributors extending the typed query API should follow the
+[query API guide](query-api-guide.md).
+
 ## Authoring
 
 Keep format knowledge separate from presentation:
