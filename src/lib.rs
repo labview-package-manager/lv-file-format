@@ -2,6 +2,7 @@
 
 mod blocks;
 mod bytes;
+mod class;
 mod class_history;
 mod default_data;
 mod error;
@@ -22,6 +23,10 @@ pub use blocks::{
     parse_strg_description,
 };
 pub use bytes::{Reader, Writer};
+pub use class::{
+    ClassField, ClassHierarchy, ClassMember, ClassMembers, ClassMetadata, ClassPrivateData,
+    ClassView,
+};
 pub use class_history::{ClassHistory, HistoryEntry, ParentSection};
 pub use default_data::{DefaultStringValue, DefaultStrings, read_default_strings};
 pub use error::{Error, Result};
