@@ -58,6 +58,35 @@ tag, and in a few cases from the parent (array elements inherit the type of
 their parent tag), as in the last table. The crate does not use these decoders.
 
 
+## Object flags (field 172)
+
+The `objFlags` field (tag 172, a standard integer) means different things by
+owning object, and the same bit value can mean different things in different
+contexts. An absent field is 0. These readings are from lvkit's survey of
+extracted heaps and public NI documentation (lvkit corpus counts are its own);
+treat each as a corpus-consistent decode, not a specification. The icon-style bit
+is this project's own earlier finding (see the notices).
+
+| Owner | Bits | Meaning | Confidence |
+|---|---|---|---|
+| Terminal DCO (`parm`, `nmxDCO`, `iUseDCO`) | 0 | Output when set, input when clear | Corpus-consistent; lets a reader find a signal's source when the terminal list does not start with it |
+| Control `ddo`, part objects, free labels | 3 (0x8) | Hidden (Visible false at start) | Observed on controls shown later by a diagram |
+| Control `ddo` | 9 (0x200); 9 and 7 (0x200, 0x80) | Disabled; disabled and greyed out | 0x80 never occurs without 0x200 in 13,262 VIs; disabled alone is mostly on indicators |
+| Control `ddo` | 0 | Indicator when set | Corpus-consistent |
+| `stdBool` `ddo` | (flags >> 16) and 7 | Mechanical action: bit 17 latch; bits 16 and 18 are the "until released" and "released" options, never together | Which of bits 16 and 18 is which is not proved |
+| `cpdArith` node | (flags >> 16) and 7 | Operation: 0 add, 1 multiply, 2 and, 3 or, 4 xor; bit 19 is a separate flag | Corpus-verified over 923 nodes |
+| Node `term` element | 23 (0x800000) | Terminal hidden (Visible Items off) | Counted over 2,500 diagrams |
+| Search and Replace String (prim 3914) | 25 (0x2000000) | Regular expression mode on | One node in the corpus has it |
+| Write to Text File (prim 8080) | 25 (0x2000000) | Convert EOL on (the default) | One node has it clear |
+| Read from Text File (prim 8070) | 26 (0x4000000) | Another option bit, not decoded | Unexplained |
+| In Range and Coerce (prim 1127) | 21 (0x200000), 20 (0x100000) | Include lower limit and include upper limit, in that order | Unverified; no source states which bit is which |
+| Index Array index terminal DCO | 16 (0x10000) | Indexing disabled for that dimension | Corpus-consistent |
+| `fPTerm` | 26 (0x4000000) | Icon style when set, data-type style when clear | This project's own finding, not corroborated by a reference |
+| Cluster field `ddo` | 12 (0x1000) | Unknown; set on 13,035 fields lying inside their cluster, so not "hidden" | Unexplained |
+
+A bit set on one owner says nothing about the same bit on another: 0x2000000 is
+a node option on two primitives and unrelated elsewhere.
+
 ## Class identifiers
 
 373 class identifiers from pylabview's `SL_CLASS_TAGS`. These are the values of the `class` attribute (attribute ID -2), a namespace separate from field tags.
