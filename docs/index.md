@@ -82,7 +82,7 @@ as inert, escaped data. The check command fails if the local output is missing
 or stale.
 
 Edit a definition and regenerate locally. Do not commit the generated output.
-The [crate instructions](../AGENTS.md) require related atlas updates when
+The [contributor guide](../CONTRIBUTING.md) requires related atlas updates when
 format code changes.
 
 ### Definition conventions
@@ -126,8 +126,9 @@ before new external format research.
 
 After viewer changes, open the generated page directly using a `file://` URL.
 Check both families, file-type navigation, field selection, value examples,
-the default no-comparison state, comparison-only fields, explicit knowledge
-gaps, heap disclosure, and narrow-screen layout. The authored template in
+release comparisons, evidence, the default no-comparison state,
+comparison-only fields, explicit knowledge gaps, heap disclosure, and
+narrow-screen layout. The authored template in
 `web/` is not a standalone page; it must be bundled first.
 
 ## Local generation

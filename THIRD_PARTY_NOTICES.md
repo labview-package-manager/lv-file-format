@@ -20,7 +20,8 @@ and [FixtureClass.lvclass](https://github.com/felipefoz/wire-lint/blob/main/test
 | [lvkit](https://github.com/pragmatest-dev/lvkit) | not reviewed | Cross-check of the free-label and owned-label distinction |
 
 The current research and attribution guidance is in this repository's
-[AGENTS.md](AGENTS.md). The historical shared-crate decision is recorded in
+[contributor guide](CONTRIBUTING.md). The historical shared-crate decision is
+recorded in
 [WireLint decision 0050](https://github.com/felipefoz/wire-lint/blob/main/docs/decisions/0050-shared-labview-format-crate.md).
 Reference repositories are research aids only and are never dependencies.
 Each section below names the sources behind one area of the crate. Where a
