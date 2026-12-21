@@ -175,6 +175,10 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   envelope, the private data control and the mutation history layout; its `docs/class-method-tooling.md`
   for the type definition wrapper. The crate's six-bit decoder and envelope splitter are written
   from that description and checked against WireLint's fixtures; no code was copied.
+- **Class history and hierarchy.** labview-mcp's `ClassGeneology.cs` and its class fixtures
+  (`tests/LabVIEWMCP.Tests/Fixtures`, read in place with the hierarchy example, not copied) for the
+  history layout; the parent trailer, the class-name strings after it and the search from the end
+  are this project's reading of 31 of those classes and 2 WireLint classes.
 - **Fixture corpus.** WireLint's project-created fixtures were read in place with a
   survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
   files; observations are labelled as such in the atlas.

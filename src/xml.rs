@@ -171,6 +171,15 @@ impl<'a> EncodedProperty<'a> {
     }
 }
 
+/// A parent class listed by a `Parent` item.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ParentItem {
+    /// The qualified name, `Library.lvlib:Class.lvclass` or `Class.lvclass`.
+    pub name: String,
+    /// The `URL`, resolved against the file that holds it.
+    pub url: Option<String>,
+}
+
 /// A parsed LabVIEW XML container document backed by a borrowed UTF-8 buffer.
 pub struct XmlDocument<'a> {
     kind: XmlKind,
@@ -342,6 +351,55 @@ impl<'a> XmlDocument<'a> {
             return Ok(None);
         }
         decode_flattened_text(&text).map(Some)
+    }
+
+    /// Decodes a class's mutation history into versions, fields and parents.
+    ///
+    /// `None` when the class has no history. The current parent is
+    /// [`ClassHistory::current_parent`](crate::ClassHistory::current_parent).
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`decode_flattened_text`] and
+    /// [`ClassHistory::parse`](crate::ClassHistory::parse), including `Unsupported`
+    /// for fields that are not plain scalars.
+    pub fn class_history(&self) -> Result<Option<crate::ClassHistory>> {
+        self.mutation_history_bytes()?
+            .map(|bytes| crate::ClassHistory::parse(&bytes))
+            .transpose()
+    }
+
+    /// Reads the class's current parent from its mutation history.
+    ///
+    /// Searches back from the end of the history, so it also works for classes
+    /// whose fields are not plain scalars. `LabVIEW Object` names the root.
+    /// `None` when the class has no history.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Malformed` when the history does not end with a parent section.
+    pub fn current_parent(&self) -> Result<Option<crate::ParentSection>> {
+        self.mutation_history_bytes()?
+            .map(|bytes| crate::ClassHistory::last_parent(&bytes))
+            .transpose()
+    }
+
+    /// Lists the `Parent` items of a class or library: each parent's
+    /// qualified name and `URL`.
+    ///
+    /// LabVIEW 20.0 and later write the direct parents (the parent class and
+    /// every implemented interface) here; older classes use an encoded
+    /// property or the mutation history instead.
+    pub fn parent_items(&self) -> Vec<ParentItem> {
+        self.document
+            .root_element()
+            .descendants()
+            .filter(|node| node.has_tag_name("Item") && node.attribute("Type") == Some("Parent"))
+            .map(|node| ParentItem {
+                name: node.attribute("Name").unwrap_or_default().to_owned(),
+                url: node.attribute("URL").map(str::to_owned),
+            })
+            .collect()
     }
 
     /// Lists saved `URL` attributes of all `VI` items in the document.
