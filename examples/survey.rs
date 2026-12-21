@@ -316,6 +316,24 @@ fn survey(path: &Path, report: &mut Report, per_file: bool) {
         }
     }
 
+    for ident in [b"ICON", b"icl4", b"icl8"] {
+        if let Some(icon) = rsrc.section(ident, 0).ok().flatten() {
+            let data = icon.raw_data();
+            let name = String::from_utf8_lossy(ident);
+            report.add("icon block sizes", format!("{name}: {} bytes", data.len()));
+            if ident == b"icl8" {
+                let ramp = data
+                    .iter()
+                    .filter(|index| (215..255).contains(*index))
+                    .count();
+                report.add("icl8 pixels in indices 215..254", ramp.to_string());
+                report.add(
+                    "icl8 pixels with index 0",
+                    data.iter().filter(|i| **i == 0).count().to_string(),
+                );
+            }
+        }
+    }
     if let Some(tm80) = rsrc.section(b"TM80", 0).ok().flatten() {
         survey_type_map(&tm80, report);
     }

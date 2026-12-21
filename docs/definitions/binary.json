@@ -264,6 +264,7 @@
         ["Tag record", "Each tag is a u32 name length, the name bytes, a u32 value size and a flattened Variant of that size. A tag whose record does not read ends the list, because later positions are lost."],
         ["Flattened Variant", "A u32 BCD version (0x08610000 is 8.6.1), a u32 type count, that many type descriptors, a variable-width has-value flag, a variable-width type index, the value, a u32 attribute count, then per attribute a u32 name length, the name and another flattened Variant. A Variant saved by LabVIEW 7 or older stores a byte count where the version is and is not read. Class refnum descriptors in a Variant of 8.6.1 or later omit a four-byte field that older pools carry."],
         ["Example", "lvkit records a 126-byte block with two tags: Localized holding the string \"Don't Localize\", and NI.LV.All.SourceOnly holding the Boolean TRUE. Names seen include LVClassPrivateDataDfltData (a cluster of the class's private data), NI.LV.ALL.VILastSavedTarget and _Wizard. The _OriginalInstancePath tag of a saved Express VI copy holds an absolute path Variant."],
+        ["Icon editor layers", "The NI_IconEditor tag holds the icon editor's layer data, including an NI_Library layer laid over a VI by its owning class or library and editable text items. labview-mcp reports that setting a VI icon removes this tag and keeps the others; in the WireLint 24.0 corpus it occurs in 7 files at 4,756 bytes. Its inner format is not decoded."],
         ["Limits", "Of 280 LVClassPrivateDataDfltData values in 400 sidecars, 273 read; the others hold a Set or Map (type codes 0x73 and 0x74) or a Tag descriptor. Block reading beyond lvkit's decoder is not documented."]
       ],
       "fields": [
@@ -330,6 +331,57 @@
       "fields": [
         {"id": "preamble", "name": "preamble", "offset": 0, "size": "variable", "type": "opaque span", "opaque": true, "description": "Size and scaling fields before the image.", "values": [], "valueNote": "Not decoded; 46 bytes in the one lvkit sample."},
         {"id": "png", "name": "PNG image", "offset": "after preamble", "size": "variable", "type": "PNG file", "description": "A complete PNG stream.", "values": [["89 50 4E 47 0D 0A 1A 0A", "PNG signature"]], "valueNote": "Found by signature, not by a stored offset."}
+      ]
+    },
+    {
+      "id": "ICON", "title": "Icon, 1 bit", "kind": "block", "coordinate": "raw section payload",
+      "description": "The icon, 1 bit of a VI or control: a 32 by 32 image of 1 bits per pixel, with no header, mask or palette stored in the block.",
+      "coverage": "Layout from pylabview, confirmed by size on the 24.0 corpus; palette meanings partly measured by labview-mcp. The crate does not read this block.",
+      "total": "128 bytes", "note": "The palette is implied by the block, not stored.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Pixel order", "Rows run top to bottom and pixels left to right, 32 by 32. A 1-bit icon packs eight pixels per byte with bit 7 leftmost; a 4-bit icon packs two pixels per byte with the high nibble first; an 8-bit icon holds one palette index per byte."],
+        ["Which block is shown", "labview-mcp and lvkit prefer the most detailed block present: icl8, else icl4, else ICON. lvkit and labview-mcp read the icl8 of every VI they examined."],
+        ["24.0 corpus", "In the WireLint 24.0 corpus icl8 is present in all 53 files, ICON in 46 and icl4 in 27. Sizes are always 1,024, 128 and 512 bytes. 19 of the 53 icl8 blocks use indices 215 to 254, so the reader and writer palette difference occurs in practice."],
+        ["Other icon blocks", "pylabview also names ICNsh (32 by 64, 1 bit), icssh (16 by 32, 1 bit; its source comment doubts the height), ics4 and ics8 (16 by 16), CURS (16 by 34, 1 bit) and BMAP (a u16 height and a u16 width, then 1-bit rows padded to 16 bits). None occurs in the 24.0 corpus and none was checked."],
+        ["Palette", "A 1-bit icon uses 0 for white and 1 for black (pylabview). Its table was not measured against LabVIEW."]
+      ],
+      "fields": [
+        {"id": "pixels", "name": "pixels", "offset": 0, "size": 128, "type": "1-bit image", "description": "128 bytes of 32 by 32 pixels.", "values": [], "valueNote": "Fixed size; a different length is not an icon of this kind."}
+      ]
+    },
+    {
+      "id": "icl4", "title": "Icon, 4 bit", "kind": "block", "coordinate": "raw section payload",
+      "description": "The icon, 4 bit of a VI or control: a 32 by 32 image of 4 bits per pixel, with no header, mask or palette stored in the block.",
+      "coverage": "Layout from pylabview, confirmed by size on the 24.0 corpus; palette meanings partly measured by labview-mcp. The crate does not read this block.",
+      "total": "512 bytes", "note": "The palette is implied by the block, not stored.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Pixel order", "Rows run top to bottom and pixels left to right, 32 by 32. A 1-bit icon packs eight pixels per byte with bit 7 leftmost; a 4-bit icon packs two pixels per byte with the high nibble first; an 8-bit icon holds one palette index per byte."],
+        ["Which block is shown", "labview-mcp and lvkit prefer the most detailed block present: icl8, else icl4, else ICON. lvkit and labview-mcp read the icl8 of every VI they examined."],
+        ["24.0 corpus", "In the WireLint 24.0 corpus icl8 is present in all 53 files, ICON in 46 and icl4 in 27. Sizes are always 1,024, 128 and 512 bytes. 19 of the 53 icl8 blocks use indices 215 to 254, so the reader and writer palette difference occurs in practice."],
+        ["Other icon blocks", "pylabview also names ICNsh (32 by 64, 1 bit), icssh (16 by 32, 1 bit; its source comment doubts the height), ics4 and ics8 (16 by 16), CURS (16 by 34, 1 bit) and BMAP (a u16 height and a u16 width, then 1-bit rows padded to 16 bits). None occurs in the 24.0 corpus and none was checked."],
+        ["Palette", "icl4 uses a fixed 16-colour table (pylabview): FFFFFF, FFFF00, 000080, FF0000, FF00FF, 800080, 0000FF, 00FFFF, 00FF00, 008000, 800000, 808000, C0C0C0, 808080, 008080, 000000. ICON uses 0 for white and 1 for black. pylabview's tables for these two were not measured by labview-mcp, which reads them from icl8 only."]
+      ],
+      "fields": [
+        {"id": "pixels", "name": "pixels", "offset": 0, "size": 512, "type": "4-bit image", "description": "512 bytes of 32 by 32 pixels.", "values": [], "valueNote": "Fixed size; a different length is not an icon of this kind."}
+      ]
+    },
+    {
+      "id": "icl8", "title": "Icon, 8 bit", "kind": "block", "coordinate": "raw section payload",
+      "description": "The icon, 8 bit of a VI or control: a 32 by 32 image of 8 bits per pixel, with no header, mask or palette stored in the block.",
+      "coverage": "Layout from pylabview, confirmed by size on the 24.0 corpus; palette meanings partly measured by labview-mcp. The crate does not read this block.",
+      "total": "1024 bytes", "note": "The palette is implied by the block, not stored.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Pixel order", "Rows run top to bottom and pixels left to right, 32 by 32. A 1-bit icon packs eight pixels per byte with bit 7 leftmost; a 4-bit icon packs two pixels per byte with the high nibble first; an 8-bit icon holds one palette index per byte."],
+        ["Which block is shown", "labview-mcp and lvkit prefer the most detailed block present: icl8, else icl4, else ICON. lvkit and labview-mcp read the icl8 of every VI they examined."],
+        ["24.0 corpus", "In the WireLint 24.0 corpus icl8 is present in all 53 files, ICON in 46 and icl4 in 27. Sizes are always 1,024, 128 and 512 bytes. 19 of the 53 icl8 blocks use indices 215 to 254, so the reader and writer palette difference occurs in practice."],
+        ["Other icon blocks", "pylabview also names ICNsh (32 by 64, 1 bit), icssh (16 by 32, 1 bit; its source comment doubts the height), ics4 and ics8 (16 by 16), CURS (16 by 34, 1 bit) and BMAP (a u16 height and a u16 width, then 1-bit rows padded to 16 bits). None occurs in the 24.0 corpus and none was checked."],
+        ["Palette", "icl8 index 0 to 214 is a 6 by 6 by 6 colour cube, listed red-major then green then blue, each channel stepping FF CC 99 66 33 00; index 255 is black. Indices 215 to 254 are the Mac OS ramps EE DD BB AA 88 77 55 44 22 11 for red, green, blue and grey in turn. Index 0 would be white; pylabview paints it F1F1F1 while labview-mcp measured white in LabVIEW's own icon data. LabVIEW's reader answers the 40 ramp entries as web-safe pairs (FF CC CC 99 99 66 66 33 33 00 per primary, DD DD AA AA 77 77 44 44 11 11 for grey) while its writer matches the Mac table, so a round trip can change those pixels (140 of 1,024 in labview-mcp's test image)."]
+      ],
+      "fields": [
+        {"id": "pixels", "name": "pixels", "offset": 0, "size": 1024, "type": "8-bit image", "description": "1024 bytes of 32 by 32 pixels.", "values": [], "valueNote": "Fixed size; a different length is not an icon of this kind."}
       ]
     },
     {

@@ -34,6 +34,7 @@ It is not a complete specification of every file accepted by LabVIEW.
 | `FPHP`, `BDHP` | Length-prefixed uncoded envelope | Heap content grammar is not documented |
 | `FPHc`, `BDHc` | Format-3 envelope, data block, uid, rectangle and type chains (lvkit) | Not decoded by the crate except for the `BDPW` hash; release range disputed |
 | `TM80`, `DFDS`, `PICC`, `DSIM` | Type map flags, the default-data walk rule and where values live by release, decoration points and embedded pictures | Data fill layouts, most flag bits and the DSIM preamble are undocumented; the crate reads none of these blocks |
+| `ICON`, `icl4`, `icl8` | Icon sizes, pixel order and palettes, plus the `NI.Lib.Icon` XML payload | Other icon blocks and layer data are not covered; palette readers disagree |
 | `VITS`, `TRec` | Saved tags and text-record layouts (lvkit) | Reference-derived only; not read by the crate |
 | Control defaults | Type-resolution chain, flattened strings, array/cluster traversal and failure handling | Unsupported type kinds remain explicit per-control errors |
 | Diagram graph | Identity, saved multi-endpoint nets, retained fields, topology issues and limits | No execution or dataflow semantics |

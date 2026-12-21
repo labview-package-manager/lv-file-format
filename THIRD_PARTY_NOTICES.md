@@ -165,6 +165,11 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
 - **Default data, type map and pictures.** `TM80` and `DFDS` in pylabview's `LVblock.py` and
   `TM_FLAGS` in `LVdatatype.py`, and lvkit's sections on where constants and control
   defaults live, the pre-8.6 type map, the table of front-panel DCOs, `DSIM` and `PICC`.
+- **Icons.** pylabview's `ICON`, `icl4`, `icl8` and related classes and palette
+  tables in `LVblock.py` and `LVmisc.py`, and labview-mcp's `docs/class-icons.md`
+  (reader and writer palettes, the `NI.Lib.Icon` encoding and payload, icon-editor
+  layers). The payload offsets and the 24.0 observations are this project's own
+  reading of WireLint's fixtures.
 - **Fixture corpus.** WireLint's project-created fixtures were read in place with a
   survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
   files; observations are labelled as such in the atlas.

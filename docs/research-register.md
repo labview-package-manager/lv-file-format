@@ -24,6 +24,7 @@ delete the entry here.
 | D8 | lvpm `PTH0` encoder comment | Its comment says a `u32` component count, while its decoder reads a `u16` kind and a `u16` count; the bytes agree for kind 0 | None needed | None; recorded only so the comment is not copied |
 | D9 | `LVSR` window behaviour bit 10 | labview-mcp measured floating as bits 1 and 10 set and floating with auto-hide as bit 1 alone, and writes bit 1 without bit 9. lvkit read 7,585 VIs, found bits 1 and 9 always equal and no file with one float bit, and reads bit 10 as auto-hide | Atlas lists both tables and marks bits 9 and 10 disputed | Toggle Behavior in the VI Properties dialog of a real VI, save, and diff the word; check whether a file with only bit 1 loads |
 | D10 | `viType` labels | lvkit says pylabview's own labels for the stored code are wrong, although its enum matches the codes lvkit verified (2, 4, 6 and 11) | Atlas lists pylabview's names and notes the four verified codes | Reproduce with the pylabview version lvkit used |
+| D11 | `icl8` palette | pylabview paints index 0 as F1F1F1 and the ramp indices 215 to 254 as Mac OS ramps; labview-mcp measured white at index 0 in LabVIEW's icon data and found LabVIEW's reader shows the ramp entries as web-safe pairs while its writer uses the Mac table | Atlas gives both and notes the 140 of 1,024 pixel difference | Compare LabVIEW's Get Icon read-back with the file indices for an icon using each ramp index |
 
 ## Evidence from the WireLint fixture corpus
 
@@ -133,3 +134,7 @@ Results that update an open entry are appended to the entries below.
 Flattened data layouts for arrays, strings and paths, and flattened class objects
 (lvkit's sections on them, and the `DataFill` layouts in U45), were left for a
 second pass by decision on 2026-12-21.
+| U49 | The other icon blocks (`ICNsh`, `icssh`, `ics4`, `ics8`, `CURS`, `BMAP`) and the `icl4` and `ICON` palettes | pylabview only; none in the 24.0 corpus and labview-mcp measured `icl8` only |
+| U50 | Which icon block wins when they disagree, and why `ICON` is missing from 7 and `icl4` from 26 of the 53 corpus files | labview-mcp and lvkit prefer `icl8`, then `icl4`, then `ICON` |
+| U51 | Inner format of the `NI_IconEditor` layer data in `VITS` | 4,756 bytes in 7 corpus files; layers and editable text items not decoded |
+| U52 | The 1-bit image rule and the off-cube colour choice in `NI.Lib.Icon` | labview-mcp tried many metrics without reproducing LabVIEW |
