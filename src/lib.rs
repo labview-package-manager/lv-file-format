@@ -7,7 +7,8 @@ mod class_history;
 mod default_data;
 mod error;
 pub mod heap;
-pub mod links;
+pub mod library;
+mod links;
 #[cfg(feature = "md5")]
 pub mod password_hash;
 mod path;
@@ -35,6 +36,9 @@ pub use heap::graph::{DiagramGraph, GraphIssue, GraphObject, Signal};
 pub use heap::{
     ControlDefault, DiagramHeapFacts, DiagramStringConstant, HeapNode, HeapPathValue, ObjectId,
     Scope, SourceHeap,
+};
+pub use library::{
+    AccessScope, Friend, LibraryItem, LibraryItemKind, LibraryMembers, LibraryMetadata, LibraryView,
 };
 pub use links::{LinkBlock, LinkObject, LinkParseMode, LinkPayload, LinkSection};
 pub use path::{PathEncoding, PathKind, Pth};

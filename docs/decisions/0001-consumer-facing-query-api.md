@@ -88,3 +88,10 @@ fields are not plain scalars, are `Unsupported`, while `hierarchy().current_pare
 keeps working for those classes. Library and project views remain open. The
 view reads the XML tree only; resolving parent `URL`s to files stays with the
 caller, as the hierarchy example shows.
+
+`XmlDocument::library()` adds the matching `LibraryView` with `metadata()` and
+`members()`. Members include folders, the folder-inherited scope of each item
+(its own `NI.LibItem.Scope`, else the nearest folder's, else public) and the
+Friends List. Which scope wins when an item and its folder both carry one is
+unmeasured; the view applies the item's own value and says so. Project views
+remain open.
