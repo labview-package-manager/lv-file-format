@@ -133,12 +133,20 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   "Insanity detected in heap BDHP") comes from labview-mcp's crash-signature and
   AIXML notes; pylabview's `LIbd` and `LIfp` classes use the same identifiers
   for their link lists.
+- **Paths.** pylabview's `LVPath0` and `LVPath1` in `LVclasses.py` (the latter
+  handles both `PTH1` and `PTH2`) and lvpm's `decode_pth0` in
+  `crates/lvpm-core/src/linker.rs` for kinds, symbolic roots and drive handling.
+  labview-mcp's `docs/offline-audit-evaluation.md` and
+  `docs/lvlib-lvclass-structure.md` measured that a relative path is relative to
+  its storing file and that each leading empty component means up one level.
+  The `PTH0` kind-3 UNC label is this crate's mapping, not a reference's.
 - **`BDPW` `hash_2` boundary.** pylabview's `hasHash2` docstring says the field
   was tested absent in 7.1 and present in 8.6 beta 7. The `>= 8.0` condition is
   its code, so the build where it first appears is not established.
 
 Where the references could not settle a field, the atlas keeps it as a named,
-opaque span instead of naming a meaning.
+opaque span instead of naming a meaning. Disagreements and open questions are
+listed in [docs/research-register.md](docs/research-register.md).
 
 ## Link sections and flattened paths
 

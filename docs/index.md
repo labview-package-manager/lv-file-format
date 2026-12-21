@@ -36,6 +36,9 @@ It is not a complete specification of every file accepted by LabVIEW.
 | Diagram graph | Identity, saved multi-endpoint nets, retained fields, topology issues and limits | No execution or dataflow semantics |
 | Native XML | Project/library/class roots, selected scoped properties, member URLs and reader contracts | No complete schema, embedded payload decoder or historical schema comparison |
 
+Disagreements between references and open questions are tracked in the
+[format research register](research-register.md).
+
 The **LabVIEW release context** selector uses application releases, not RSRC
 container format numbers. Its entries are reference contexts, not a list of
 versions the crate supports. Most diagrams describe current reader behavior;
