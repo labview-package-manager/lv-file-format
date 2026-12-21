@@ -87,6 +87,59 @@ lvpm's `separate_compiled_code`, `find_salt` and `heap_hash` in `src/linkfix.rs`
 reproduced below. The formulas were checked against LabVIEW 24.0 files saved by
 LabVIEW (decision 0050, Part 2).
 
+## Gap research: full `LVSR` layout, descriptor catalog, and `FPHP`/`BDHP`
+
+Consulted on 2026-12-21 in the existing `.reference-repos/` clones, without
+pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
+`55acb23` (2026-11-19), labview-mcp `5d97fa3` (2026-12-15) and lvpm `5aadaf9`
+(2026-12-13). lvkit was not present locally and was not consulted.
+
+- **`LVSR` field map and sizes.** pylabview's `LVSRData` in
+  [`LVinstrument.py`](https://github.com/mefistotelis/pylabview/blob/master/pylabview/LVinstrument.py)
+  gave the field names, offsets and widths, and `LVSR.parseRSRCSectionData` and
+  `expectedRSRCSize` in `LVblock.py` gave the per-version gates and the 68, 96,
+  120, 136, 137 and 144-byte sizes. Its `VI_EXEC_FLAGS`, `VI_FLAGS2`,
+  `VI_IN_ST_FLAGS`, `VI_FLAGS0C`, `VI_FLAGS12`, `VI_FP_FLAGS`,
+  `VI_BTN_HIDE_FLAGS` and `VI_TYPE` enumerations gave the bit names and the
+  `viType` values. The atlas records these as pylabview's names, not as
+  verified meanings.
+- **Cross-checks.** pylavi's `TypeLVSR` masks (`resource_types.py`) agree with
+  pylabview on the `execFlags` bits for suspend-on-run, library lock, run on
+  open, and the reentrancy combination, on `viFlags2` bits 17 (inline), 24
+  (clear indicators) and 29, and on `instrState` bit 9. They disagree on
+  `viFlags2` bit 2 (pylavi: save for previous; pylabview: `SystemVI`). pylavi
+  alone assigns `instrState` bits 29 and 30 and reads the word at offset 116 as a
+  breakpoint count; pylabview calls that word `field74`.
+- **Measured values.** labview-mcp's
+  [`docs/vi-execution-settings.md`](https://github.com/Zuehlke/labview-mcp/blob/main/docs/vi-execution-settings.md)
+  reports its own LabVIEW measurements (2026-11-11 and 2026-11-29): the
+  reentrancy combinations, `InlineStg` values 1 and 2, priority values 0, 1 and 5
+  with the +1 VI Server mapping, the preferred-execution-system readback, the
+  window-behaviour bit combinations, and that suspend-when-called is
+  `execFlags` bit 12 rather than a breakpoint flag. These are labview-mcp's
+  measurements on its own files; they were not repeated here.
+- **Descriptor catalog.** `TD_FULL_TYPE`, `TD_MAIN_TYPE`, `TYPEDESC_FLAGS` and
+  the descriptor classes in pylabview's
+  [`LVdatatype.py`](https://github.com/mefistotelis/pylabview/blob/master/pylabview/LVdatatype.py),
+  and `REFNUM_TYPE` in `LVdatatyperef.py`, for type codes, body layouts and
+  version gates. Version gates there use a stage argument (1 development, 2
+  alpha, 3 beta, 4 release) from `isGreaterOrEqVersion` in `LVmisc.py`.
+- **`FPHP` and `BDHP`.** pylabview's `HeapVerP` reader describes them as an
+  uncompressed `u32` length followed by that many content bytes, specific to
+  LabVIEW 7 beta and older. Its `BDPW.recalculateHash2` chooses the heap in the
+  order `BDHc`, `BDHb`, `BDHP`, as this crate's `password_hash.rs` does. The
+  heap content grammar was not documented by any of the references. The use of
+  `BDHP` and `FPHP` as heap names in LabVIEW diagnostics (for example
+  "Insanity detected in heap BDHP") comes from labview-mcp's crash-signature and
+  AIXML notes; pylabview's `LIbd` and `LIfp` classes use the same identifiers
+  for their link lists.
+- **`BDPW` `hash_2` boundary.** pylabview's `hasHash2` docstring says the field
+  was tested absent in 7.1 and present in 8.6 beta 7. The `>= 8.0` condition is
+  its code, so the build where it first appears is not established.
+
+Where the references could not settle a field, the atlas keeps it as a named,
+opaque span instead of naming a meaning.
+
 ## Link sections and flattened paths
 
 - pylabview's [`LVlinkinfo.py`](https://github.com/mefistotelis/pylabview/blob/master/pylabview/LVlinkinfo.py)

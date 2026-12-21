@@ -25,12 +25,13 @@ It is not a complete specification of every file accepted by LabVIEW.
 | Area | Documented coverage | Remaining limits |
 |---|---|---|
 | RSRC container | Header, block and section directory entries, coding, validation and writing/preservation notes | Not every information-region field is mapped |
-| `LVSR`, `BDPW`, `STRG` | Selected metadata offsets, flags, hash chunks, optional hash verification/refresh notes and description strings | Historical layouts are partial; the pre-4.0 string-list reader branch is described but not drawn |
+| `LVSR`, `BDPW`, `STRG` | Full `LVSR` field map from pylabview with flag bits cross-checked against pylavi and labview-mcp, hash chunks, optional hash verification/refresh notes and description strings | Most `LVSR` fields beyond the crate's selected ones are reference-derived, not decoded or fixture-verified; several bit meanings are single-source or disputed; the pre-4.0 string-list reader branch is described but not drawn |
 | `CONP`, `DTHP`, `VCTP` | Connector reference, heap type slice, flat pool and top-level table | Selected descriptor bodies only |
-| Type Descriptor | Shared entry header, selected type codes, array/cluster and Function notes | No complete type catalog; label extraction is heuristic |
+| Type Descriptor | Shared entry header, the pylabview type-code catalog, reference-derived body layouts, array/cluster and Function notes | Body layouts and version gates are reference-derived and not fixture-checked; refnum bodies are not mapped; label extraction is heuristic |
 | `LIvi`, `LIbd`, `LIfp`, `LIds` | Shared list grammar, object header, version branches, `VILB` and `IUVI` tail notes | Other tails are preserved only in tolerant mode, not semantically decoded |
 | `PTH0`, `PTH1`, `PTH2` | Embedded path envelopes, kinds, components and writing contracts | Text encoding and historical applicability are not asserted |
 | `FPHb`, `BDHb` | Shared node grammar, selected classes/tags and extracted values | No complete per-class member layouts |
+| `FPHP`, `BDHP` | Length-prefixed uncoded envelope | Heap content grammar is not documented; `FPHc`/`BDHc` are only referenced by the `BDPW` heap hash |
 | Control defaults | Type-resolution chain, flattened strings, array/cluster traversal and failure handling | Unsupported type kinds remain explicit per-control errors |
 | Diagram graph | Identity, saved multi-endpoint nets, retained fields, topology issues and limits | No execution or dataflow semantics |
 | Native XML | Project/library/class roots, selected scoped properties, member URLs and reader contracts | No complete schema, embedded payload decoder or historical schema comparison |
@@ -43,7 +44,8 @@ version-dependent branch in the source is distinct from a layout verified
 against a saved file of that release.
 
 In particular, the binary reference includes historical `LVSR` sizes for
-6.0.1, 7.1, 10.0 release and 14.0, but has no verified 24.0-specific binary
+6.0.1, 7.1, 10.0 release and 14.0 (the 120-byte 8.0 to 10.0 beta and 144-byte
+15.0 sizes are noted in text only), but has no verified 24.0-specific binary
 snapshot. The XML reference includes selected library/class fixtures carrying
 `LVVersion="24008000"` (24.0 release); it is not a complete 24.0 XML schema.
 

@@ -23,8 +23,8 @@ test('rejects broken layout references and missing version-specific field sizes'
   data.binary.structures.find((item) => item.id === 'FPHb').layout = 'missing';
   assert.throws(() => validateDefinitions(data), /unknown layout/);
   const incomplete = loadDefinitions();
-  delete incomplete.binary.structures.find((item) => item.id === 'LVSR')
-    .fields.find((field) => field.id === 'remainder').sizeByRelease['14'];
+  delete incomplete.binary.structures.find((item) => item.id === 'LINK-OBJECT')
+    .fields.find((field) => field.id === 'flags').sizeByRelease['14'];
   assert.throws(() => validateDefinitions(incomplete), /missing size for release 14/);
   const links = loadDefinitions();
   delete links.binary.layouts['link-section'].fields.find((field) => field.id === 'legacy')
