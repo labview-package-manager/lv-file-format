@@ -97,6 +97,18 @@ Results that update an open entry are appended to the entries below.
 | U24 | Meaning of the VI link reference group fields other than the library version | pylabview leaves them as unnamed fields A, 4, B, C and D |
 | U25 | Whether pylabview's link version gates match the crate's (8.5 and 8.6 flag width, 14.0 packed flag byte, 12.0 typed flag word, 8.2 offset list) | The crate matches the first two; the others are not checked |
 
+### Native XML
+
+| ID | Question | Notes |
+|---|---|---|
+| U28 | Which value wins when a library item and its folder both carry `NI.LibItem.Scope` | labview-mcp found none in 3,077 inherited items |
+| U29 | Whether `NI.LibItem.Scope` 3 is used by libraries | labview-mcp found none in LabVIEW 2026's own libraries |
+| U30 | Structure inside `NI.Lib.Icon` and `NI.LVClass.FlattenedPrivateDataCTL` | Same six-bit scheme; inner image and cluster layouts not decoded |
+| U31 | Real-time, FPGA and other project targets, and build specification property sets beyond EXE and packed library | Outside labview-mcp's corpus |
+| U32 | Round trip of an auto-populating folder | labview-mcp constructed it but did not round trip it |
+| U33 | Release boundaries of the XML conventions | labview-mcp's corpus spans 2019 to 2026 and the fixtures 19.0 and 24.0; the parent-representation boundary is placed between 17.0 and 20.0 |
+| U34 | Internal disagreement in labview-mcp: its lvlib summary lists scope value 4 as unestablished although an earlier section records it as Community | The atlas follows the corrected section |
+
 ### Sources
 
 | ID | Question | Notes |
