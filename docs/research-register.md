@@ -17,12 +17,13 @@ delete the entry here.
 |---|---|---|---|---|
 | D1 | `LVSR` `viFlags2` bit 2 | pylabview names it `SystemVI`; pylavi uses it as "save for previous" | Atlas marks the bit disputed; no accessor | Save the same VI with and without "Save for Previous Version" and diff the word; check a system VI such as one in `vi.lib` |
 | D2 | Breakpoints | pylavi: `instrState` bit 29 is "breakpoints set", bit 30 also counts as debuggable, and offset 116 is a breakpoint count. pylabview and labview-mcp: breakpoint-like state is `execFlags` bit 12 meaning "suspend when called" | Crate keeps `has_breakpoints` (bit 29, single source) and adds `suspend_when_called` (bit 12, measured) | Save VIs with a real breakpoint, with suspend-when-called, and with neither; compare bits 29, 30, offset 116 and `execFlags` bit 12 **Fixture evidence:** in the WireLint corpus (24.0) bit 29 and an offset-116 value of 1 occur together on the single no-breakpoints fixture, `execFlags` bit 12 is never set, and bit 30 is set on every file including one with bit 9 clear, so bit 30 cannot mean debug capability there. Still open: whether that fixture really holds a breakpoint, checked in LabVIEW. |
-| D3 | Reentrancy bit names | pylavi calls `execFlags` bit 24 "reentrant" and bit 5 "preallocate"; pylabview and labview-mcp call bit 5 `IsReentrant` and bit 24 `SaveParallel` | Same masks, so the decoded combination agrees; atlas uses the measured meaning | Confirm the combination table for bit 24 set with bit 5 clear, which no source measured |
 | D4 | `execPrio` range | pylabview expects 0..4; labview-mcp measured 5 for subroutine with `execFlags` bit 17 | Atlas lists 0, 1 and 5 | Measure values 2, 3 and 4 against the VI Server priority names |
 | D5 | Type code 0x33 | pylabview names it Picture; this crate reads its defaults as length plus bytes alongside 0x30 | Atlas notes both | Find a LabVIEW-saved picture control and compare its descriptor and default data |
 | D6 | `PTH0` kind 3 | The crate maps it to UNC by analogy with the `unc ` tag. pylabview says kinds can be 0..3 but has seen only 0 and 1; lvpm treats values above 2 as unknown | Atlas labels it "crate mapping only" | Find or create a `PTH0` with kind 3 (a UNC path) and read its record **Fixture evidence:** none of the 48 `PTH0` records in the 24.0 corpus has kind 2 or 3. |
-| D7 | Heap block by release | pylabview comments associate `BDHP` with LabVIEW 5 to 7 beta, `BDHb` with 7 and 8, and `BDHc` with 10 to 12. labview-mcp and this crate handle current LabVIEW files that carry `FPHb` and `BDHb` | Atlas does not assert a release range for any heap variant | Survey which heap blocks files saved by 7, 8.6, 2010, 2014 and 2020+ contain **Fixture evidence:** all 53 WireLint fixtures (24.0) carry `FPHb` and `BDHb` and no `FPHP`, `BDHP`, `FPHc` or `BDHc`, so the pylabview era comments do not describe 24.0. |
+| D7 | Heap block by release | pylabview comments associate `BDHP` with LabVIEW 5 to 7 beta, `BDHb` with 7 and 8, and `BDHc` with 10 to 12. labview-mcp and this crate handle current LabVIEW files that carry `FPHb` and `BDHb` | Atlas does not assert a release range for any heap variant | Survey which heap blocks files saved by 7, 8.6, 2010, 2014 and 2020+ contain **Fixture evidence:** all 53 WireLint fixtures (24.0) carry `FPHb` and `BDHb` and no `FPHP`, `BDHP`, `FPHc` or `BDHc`, so the pylabview era comments do not describe 24.0. **lvkit evidence:** it decoded all 816 `BDHc`/`FPHc` blocks of 408 VIs saved by 8.6 and found `BDHb` in files saved by 7 and by 21.0, so format 3 is at least in 8.6; pylabview's 10 to 12 comment is not reproduced, and the full range is unmeasured. |
 | D8 | lvpm `PTH0` encoder comment | Its comment says a `u32` component count, while its decoder reads a `u16` kind and a `u16` count; the bytes agree for kind 0 | None needed | None; recorded only so the comment is not copied |
+| D9 | `LVSR` window behaviour bit 10 | labview-mcp measured floating as bits 1 and 10 set and floating with auto-hide as bit 1 alone, and writes bit 1 without bit 9. lvkit read 7,585 VIs, found bits 1 and 9 always equal and no file with one float bit, and reads bit 10 as auto-hide | Atlas lists both tables and marks bits 9 and 10 disputed | Toggle Behavior in the VI Properties dialog of a real VI, save, and diff the word; check whether a file with only bit 1 loads |
+| D10 | `viType` labels | lvkit says pylabview's own labels for the stored code are wrong, although its enum matches the codes lvkit verified (2, 4, 6 and 11) | Atlas lists pylabview's names and notes the four verified codes | Reproduce with the pylabview version lvkit used |
 
 ## Evidence from the WireLint fixture corpus
 
@@ -67,20 +68,19 @@ Results that update an open entry are appended to the entries below.
 | ID | Question | Notes |
 |---|---|---|
 | U7 | First build that stores `hash_2` | Absent in 7.1 and present in 8.6 beta 7 per pylabview; `>= 8.0` is its code condition |
-| U8 | Content grammar of `FPHP` and `BDHP` | No reference documents it; `FPHc` and `BDHc` parsing is a TODO in pylabview and the crate only hashes their content |
+| U8 | Content grammar of `FPHP` and `BDHP` | No reference documents it. `FPHc` and `BDHc` are now described by lvkit (tree, data block and chains) but the crate does not decode them |
 | U9 | Other heap identifiers pylabview lists: `FPHT`, `FPHX`, `FPHB` | Not handled by the crate; nothing says if files exist |
 | U10 | Whether LabVIEW diagnostics naming "BDHP" for `BDHb` files reflect an internal heap name only | Inferred from labview-mcp crash notes and link-list identifiers **Fixture evidence:** in the 24.0 corpus `LIbd` lists carry the identifier `BDHP`, `LIfp` lists `FPHP`, `LIds` lists `VIDS` and `LIvi` lists `LVIN` (or `LVCC` for a control), while the heap blocks are `BDHb` and `FPHb`, so the `BDHP` and `FPHP` names are link-list identifiers there. |
 | U26 | Meaning of most of the ~800 field tags and 385 classes in `docs/heap-tags.md` | Names only; no value layouts. The same field number can name different fields under different classes, and pylabview's class-specific lists cover only some classes |
 | U27 | Whether tag and class numbering is stable across releases | pylabview's lists accumulate names across versions without recording when each appeared |
-| U11 | `VITS` layout | labview-mcp reports a second copy of a type definition inside `VITS` with mixed `u16` and `u8` length prefixes and says pylabview fails to parse it on nearly every file |
 
 ### Type descriptors
 
 | ID | Question | Notes |
 |---|---|---|
-| U12 | Refnum bodies for each reference kind | Only the `u16` kind is mapped |
+| U12 | Refnum bodies for each reference kind | Only the `u16` kind is mapped **lvkit evidence:** kinds 21 and 29 and the generic VI Server `CtlFlags` word are documented in the atlas; the bodies of the other kinds remain unmapped. |
 | U13 | Descriptor flag bits 0 to 5 and 7; main types 8 and 0xF | pylabview marks them unknown **Fixture evidence:** across 433 descriptors in the 24.0 corpus only flag bit 6 was ever set. |
-| U14 | Bodies for tag, measure data, fixed-point, external data, block variants and `String2` (0x31) | Exist in pylabview classes; not summarised in the atlas |
+| U14 | Bodies for tag, measure data, fixed-point, external data, block variants and `String2` (0x31) | Exist in pylabview classes; not summarised in the atlas lvkit found type codes 0x73 and 0x74 (taken to be set and map) that pylabview does not name. |
 | U15 | Version gates in pylabview (8.0 development stage, 8.0 beta, 8.2 beta, 8.0 release stage, 10.0 alpha) | Code conditions; their stage arguments were read from `isGreaterOrEqVersion` |
 | U16 | Type-map flags in `TM80` | pylabview lists names with several guesses; not in the atlas |
 | U17 | Label location | Heuristic search of the last 256 bytes in both pylabview and this crate; no schema |
@@ -109,8 +109,15 @@ Results that update an open entry are appended to the entries below.
 | U33 | Release boundaries of the XML conventions | labview-mcp's corpus spans 2019 to 2026 and the fixtures 19.0 and 24.0; the parent-representation boundary is placed between 17.0 and 20.0 |
 | U34 | Internal disagreement in labview-mcp: its lvlib summary lists scope value 4 as unestablished although an earlier section records it as Community | The atlas follows the corrected section |
 
-### Sources
+### Format 3, text records, saved tags and flags
 
 | ID | Question | Notes |
 |---|---|---|
-| U23 | lvkit was not available locally for this pass | Its free-label versus owned-label claim stays unreviewed |
+| U35 | Release range of heap format 3 | lvkit: 8.6; pylabview comment: 10 to 12; no 9.0 file checked here |
+| U36 | The 72-byte `TRec` header | Not described by lvkit or pylabview |
+| U37 | `VITS` values with Set, Map or Tag descriptors, and Variants saved by LabVIEW 7 or older | lvkit does not read them |
+| U38 | Link flag bits other than bit value 2 | lvkit documents only bit 2 |
+| U39 | Function descriptor flag bits 0 to 3, 9, 10, 16 and 17 | lvkit calls them unrelated to wiring and unexplained |
+| U40 | Whether the pre-9.0 `DTHP` pool and `CONP` forms can reach the crate's readers | The crate reads only the 9.0 slice form |
+| U41 | Whether the u32 after the heap-to-VI link flag exists for 8.6 pre-release stages | lvkit checked the 8.6.0 release stage only |
+| U42 | `NI.Lib.LocalName` as a display name and the membership rule (a class or library file lists its members; a VI's `VILB` record is only its claim) | lvkit states them for libraries and classes; not in the XML atlas yet |
