@@ -184,6 +184,15 @@ fn survey(path: &Path, report: &mut Report, per_file: bool) {
                         "link kinds",
                         format!("{block:?}: {}", String::from_utf8_lossy(&object.ident)),
                     );
+                    report.add(
+                        "link flags",
+                        format!(
+                            "{block:?} {}: {:#x}, {} name parts",
+                            String::from_utf8_lossy(&object.ident),
+                            object.flags,
+                            object.qualified_name.len()
+                        ),
+                    );
                     let path = &object.path;
                     report.add(
                         "path encoding and kind",
