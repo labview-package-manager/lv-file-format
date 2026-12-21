@@ -162,6 +162,9 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   its own measurements and were not repeated; its lvlib summary still lists
   scope value 4 as open after correcting it to Community earlier in the same
   document.
+- **Default data, type map and pictures.** `TM80` and `DFDS` in pylabview's `LVblock.py` and
+  `TM_FLAGS` in `LVdatatype.py`, and lvkit's sections on where constants and control
+  defaults live, the pre-8.6 type map, the table of front-panel DCOs, `DSIM` and `PICC`.
 - **Fixture corpus.** WireLint's project-created fixtures were read in place with a
   survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
   files; observations are labelled as such in the atlas.

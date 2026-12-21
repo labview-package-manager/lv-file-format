@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use lv_file_format::vctp::read_td_header;
-use lv_file_format::{LinkBlock, LinkParseMode, Rsrc};
+use lv_file_format::{Coding, LinkBlock, LinkParseMode, Rsrc};
 
 type Counter = BTreeMap<String, usize>;
 
@@ -72,6 +72,52 @@ fn collect(dir: &Path, found: &mut Vec<PathBuf>) {
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Reads a `TM80` type map as pylabview describes it: a variable-width count, an
+/// index shift when the count is non-zero, then one variable-width flag word per
+/// entry. Reports the flag bits and whether the bytes are used exactly.
+fn survey_type_map(section: &lv_file_format::SectionRef<'_>, report: &mut Report) {
+    let Ok(decoded) = section.decode(Coding::Zlib) else {
+        report.add("TM80", "zlib decode failed");
+        return;
+    };
+    let data = decoded.as_ref();
+    let mut pos = 0;
+    let mut read = || -> Option<usize> {
+        let first = u16::from_be_bytes(data.get(pos..pos + 2)?.try_into().ok()?);
+        if first & 0x8000 == 0 {
+            pos += 2;
+            return Some(usize::from(first));
+        }
+        let second = u16::from_be_bytes(data.get(pos + 2..pos + 4)?.try_into().ok()?);
+        pos += 4;
+        Some((usize::from(first & 0x7FFF) << 16) | usize::from(second))
+    };
+    let Some(count) = read() else {
+        report.add("TM80", "truncated count");
+        return;
+    };
+    let shift = if count > 0 { read() } else { Some(0) };
+    report.add(
+        "TM80 entries and index shift",
+        format!("{count} entries, shift {shift:?}"),
+    );
+    for _ in 0..count {
+        let Some(flags) = read() else {
+            report.add("TM80", "truncated flags");
+            return;
+        };
+        report.add_bits("TM80 flag bits", flags as u32);
+    }
+    report.add(
+        "TM80",
+        if pos == data.len() {
+            "entries end exactly at the section end"
+        } else {
+            "bytes remain after the entries"
+        },
+    );
 }
 
 /// Walks a `VITS` block as lvkit describes it: a `u32` tag count, then per tag a
@@ -270,6 +316,30 @@ fn survey(path: &Path, report: &mut Report, per_file: bool) {
         }
     }
 
+    if let Some(tm80) = rsrc.section(b"TM80", 0).ok().flatten() {
+        survey_type_map(&tm80, report);
+    }
+    if let Some(dfds) = rsrc.section(b"DFDS", 0).ok().flatten() {
+        match dfds.decode(Coding::Zlib) {
+            Ok(decoded) => report.add("DFDS", format!("zlib decodes to {} bytes", decoded.len())),
+            Err(error) => report.add("DFDS", format!("zlib decode failed: {error}")),
+        }
+    }
+    for block in rsrc.blocks().filter(|block| block.ident() == *b"PICC") {
+        for section in block.sections() {
+            let data = section.raw_data();
+            let points = data.len().saturating_sub(4) / 4;
+            report.add(
+                "PICC",
+                format!(
+                    "{} bytes, header {}, {points} points, remainder {}",
+                    data.len(),
+                    hex(&data[..data.len().min(4)]),
+                    data.len().saturating_sub(4) % 4
+                ),
+            );
+        }
+    }
     if let Ok(Some(vits)) = rsrc.single_section(b"VITS") {
         survey_tags(vits.raw_data(), report);
     }
