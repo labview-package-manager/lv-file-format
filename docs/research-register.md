@@ -104,7 +104,7 @@ Results that update an open entry are appended to the entries below.
 |---|---|---|
 | U28 | Which value wins when a library item and its folder both carry `NI.LibItem.Scope` | labview-mcp found none in 3,077 inherited items |
 | U29 | Whether `NI.LibItem.Scope` 3 is used by libraries | labview-mcp found none in LabVIEW 2026's own libraries |
-| U30 | Structure inside `NI.Lib.Icon` and `NI.LVClass.FlattenedPrivateDataCTL` | Same six-bit scheme; inner image and cluster layouts not decoded |
+| U30 | Inner layout of the `NI_IconEditor` layers and of the default data inside `NI.LVClass.Geneology` entries | The icon image payload and the private data control are now documented; layer data and flattened defaults are not |
 | U31 | Real-time, FPGA and other project targets, and build specification property sets beyond EXE and packed library | Outside labview-mcp's corpus |
 | U32 | Round trip of an auto-populating folder | labview-mcp constructed it but did not round trip it |
 | U33 | Release boundaries of the XML conventions | labview-mcp's corpus spans 2019 to 2026 and the fixtures 19.0 and 24.0; the parent-representation boundary is placed between 17.0 and 20.0 |
@@ -138,3 +138,8 @@ second pass by decision on 2026-12-21.
 | U50 | Which icon block wins when they disagree, and why `ICON` is missing from 7 and `icl4` from 26 of the 53 corpus files | labview-mcp and lvkit prefer `icl8`, then `icl4`, then `ICON` |
 | U51 | Inner format of the `NI_IconEditor` layer data in `VITS` | 4,756 bytes in 7 corpus files; layers and editable text items not decoded |
 | U52 | The 1-bit image rule and the off-cube colour choice in `NI.Lib.Icon` | labview-mcp tried many metrics without reproducing LabVIEW |
+| U53 | The 25 constant bytes after the version word in every `Bin` property envelope | Identical in all 8 corpus properties and in labview-mcp's fixtures; labview-mcp copies them verbatim |
+| U54 | The `Geneology` entry details: the u16 1, the zero byte after the version, the padding rules, and the parent section's trailing version word | Only the header, entry count and parent sections were checked on the corpus |
+| U55 | Whether the `Geneology` layout holds for classes with typedef, cluster or array fields | labview-mcp writes only scalar-field entries and refuses the rest |
+| U56 | `NI.LVClass.ParentClassLinkInfo` was not in the WireLint corpus, so its envelope and names were not checked | Older classes only (saved before 20.0) |
+| U57 | Whether `Bin` properties on library items and folders share the envelope | Only class members were sampled |

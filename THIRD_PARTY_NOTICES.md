@@ -170,6 +170,11 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   (reader and writer palettes, the `NI.Lib.Icon` encoding and payload, icon-editor
   layers). The payload offsets and the 24.0 observations are this project's own
   reading of WireLint's fixtures.
+- **Encoded XML properties.** labview-mcp's `docs/lvclass-creation.md` (sections 2, 10h and
+  10i), `scripts/pylv-class-privatedata.py` and `src/LabVIEWMCP/Infra/ClassGeneology.cs` for the
+  envelope, the private data control and the mutation history layout; its `docs/class-method-tooling.md`
+  for the type definition wrapper. The crate's six-bit decoder and envelope splitter are written
+  from that description and checked against WireLint's fixtures; no code was copied.
 - **Fixture corpus.** WireLint's project-created fixtures were read in place with a
   survey example (`examples/survey.rs`) and not copied. They are all LabVIEW 24.0
   files; observations are labelled as such in the atlas.

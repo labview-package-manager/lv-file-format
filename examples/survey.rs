@@ -17,7 +17,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use lv_file_format::vctp::read_td_header;
-use lv_file_format::{Coding, LinkBlock, LinkParseMode, Rsrc};
+use lv_file_format::{
+    Coding, EncodedProperty, LinkBlock, LinkParseMode, Pth, Rsrc, Vctp, XmlDocument, XmlKind,
+};
 
 type Counter = BTreeMap<String, usize>;
 
@@ -63,7 +65,7 @@ fn collect(dir: &Path, found: &mut Vec<PathBuf>) {
         } else if path
             .extension()
             .and_then(|ext| ext.to_str())
-            .is_some_and(|ext| matches!(ext, "vi" | "vim" | "vit" | "ctl"))
+            .is_some_and(|ext| matches!(ext, "vi" | "vim" | "vit" | "ctl" | "lvlib" | "lvclass"))
         {
             found.push(path);
         }
@@ -173,7 +175,96 @@ fn survey_tags(data: &[u8], report: &mut Report) {
     );
 }
 
+/// Reports the encoded `Bin` properties and mutation history of a library or class.
+fn survey_xml(path: &Path, kind: XmlKind, report: &mut Report) {
+    let Ok(bytes) = fs::read(path) else {
+        report.add("failures", "unreadable XML file");
+        return;
+    };
+    let document = match XmlDocument::parse(&bytes, kind) {
+        Ok(document) => document,
+        Err(error) => {
+            report.add("failures", error.to_string());
+            return;
+        }
+    };
+    for name in [
+        "NI.Lib.Icon",
+        "NI.LVClass.FlattenedPrivateDataCTL",
+        "NI.ClassItem.ConnectorPane",
+    ] {
+        let Ok(Some(decoded)) = document.encoded_property(name) else {
+            continue;
+        };
+        let Ok(property) = EncodedProperty::parse(&decoded) else {
+            report.add(
+                "encoded properties",
+                format!("{name}: envelope does not parse"),
+            );
+            continue;
+        };
+        let payload = property.payload();
+        let detail = match name {
+            "NI.LVClass.FlattenedPrivateDataCTL" => match Rsrc::parse(payload) {
+                Ok(rsrc) => format!(
+                    "RSRC {:?}, {} blocks",
+                    rsrc.file_type(),
+                    rsrc.blocks().count()
+                ),
+                Err(error) => format!("RSRC parse failed: {error}"),
+            },
+            "NI.ClassItem.ConnectorPane" => match Vctp::parse(payload.to_vec()) {
+                Ok(vctp) => format!(
+                    "type pool, {} flat, top-level {:?}",
+                    vctp.flat_offsets().len(),
+                    vctp.top_level()
+                ),
+                Err(error) => format!("type pool parse failed: {error}"),
+            },
+            _ => format!("{} payload bytes", payload.len()),
+        };
+        report.add(
+            "encoded properties",
+            format!(
+                "{name}: version {:#010x}, header {}, {detail}",
+                property.version_word(),
+                hex(&property.header()[4..])
+            ),
+        );
+    }
+    if let Ok(Some(history)) = document.mutation_history_bytes() {
+        let name_count = history
+            .get(..4)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map(u32::from_be_bytes);
+        let name_len = history.get(4).map(|len| usize::from(*len));
+        let path_at = name_len.map(|len| (5 + len + 1) & !1);
+        let path = path_at
+            .and_then(|at| history.get(at..))
+            .and_then(|rest| Pth::parse_prefix(rest).ok());
+        let entries = path.as_ref().and_then(|(_, used)| {
+            let at = (path_at? + used + 3) & !3;
+            history
+                .get(at..at + 4)
+                .and_then(|b| <[u8; 4]>::try_from(b).ok())
+                .map(u32::from_be_bytes)
+        });
+        report.add(
+            "mutation history header",
+            format!(
+                "{} bytes, name count {name_count:?}, entry count {entries:?}",
+                history.len()
+            ),
+        );
+    }
+}
+
 fn survey(path: &Path, report: &mut Report, per_file: bool) {
+    match path.extension().and_then(|ext| ext.to_str()) {
+        Some("lvlib") => return survey_xml(path, XmlKind::Library, report),
+        Some("lvclass") => return survey_xml(path, XmlKind::Class, report),
+        _ => {}
+    }
     let Ok(bytes) = fs::read(path) else {
         report.add("failures", "unreadable file");
         return;
