@@ -1,7 +1,8 @@
 //! Typed decoders for LabVIEW RSRC metadata blocks (`LVSR`, `BDPW`, `STRG`, `CONP`, `DTHP`).
 //!
-//! Offsets and bit semantics were researched using pylabview and pylavi; see
-//! `THIRD_PARTY_NOTICES.md`.
+//! Offsets and bit semantics were researched using pylabview, pylavi and
+//! labview-mcp; see `THIRD_PARTY_NOTICES.md` and the `LVSR` entry of the format
+//! atlas for which interpretations are single-source or disputed.
 
 use crate::{Error, Result, Version, vctp};
 
@@ -14,6 +15,20 @@ const EMPTY_PASSWORD_MD5: [u8; 16] = [
     0xd4, 0x1d, 0x8c, 0xd9, 0x8f, 0x00, 0xb2, 0x04, 0xe9, 0x80, 0x09, 0x98, 0xec, 0xf8, 0x42, 0x7e,
 ];
 
+/// Reentrancy setting encoded by `execFlags` bits 5, 7 and 24.
+///
+/// Only the three combinations measured by labview-mcp are recognised; see
+/// [`Lvsr::reentrancy`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Reentrancy {
+    /// Bits 5 and 7 are clear.
+    NonReentrant,
+    /// Bits 5 and 7 are set.
+    SharedClones,
+    /// Bits 5 and 24 are set and bit 7 is clear.
+    PreallocatedClones,
+}
+
 /// Decoded header fields of an `LVSR` save record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Lvsr {
@@ -21,11 +36,17 @@ pub struct Lvsr {
     exec_flags: u32,
     vi_flags2: u32,
     instrument_state: u32,
+    exec_priority: u16,
     vi_type: u16,
+    preferred_exec_system: i32,
+    inline_storage: Option<u8>,
 }
 
 impl Lvsr {
     /// Parses the fixed leading fields of an `LVSR` payload (at least 68 bytes).
+    ///
+    /// The inline-storage byte at offset 136 is read only when the payload is
+    /// long enough to hold it; shorter records report it as absent.
     pub fn parse(payload: &[u8]) -> Result<Self> {
         if payload.len() < 68 {
             return Err(Error::malformed("truncated LVSR save record"));
@@ -35,7 +56,10 @@ impl Lvsr {
             exec_flags: u32::from_be_bytes(payload[4..8].try_into().expect("u32")),
             vi_flags2: u32::from_be_bytes(payload[8..12].try_into().expect("u32")),
             instrument_state: u32::from_be_bytes(payload[24..28].try_into().expect("u32")),
+            exec_priority: u16::from_be_bytes([payload[32], payload[33]]),
             vi_type: u16::from_be_bytes([payload[34], payload[35]]),
+            preferred_exec_system: i32::from_be_bytes(payload[36..40].try_into().expect("i32")),
+            inline_storage: payload.get(136).copied(),
         })
     }
 
@@ -91,6 +115,73 @@ impl Lvsr {
         self.vi_type
     }
 
+    /// Returns the raw `execPrio` field stored at offset 32.
+    ///
+    /// labview-mcp measured 0 (background), 1 (normal) and 5 (subroutine, with
+    /// [`Lvsr::is_subroutine`] set); the intermediate names are not established.
+    pub fn exec_priority(&self) -> u16 {
+        self.exec_priority
+    }
+
+    /// Returns the signed `prefExecSyst` field stored at offset 36 (-1 is "same as caller").
+    pub fn preferred_exec_system(&self) -> i32 {
+        self.preferred_exec_system
+    }
+
+    /// Returns the `inlineStg` byte at offset 136, if the record is long enough.
+    ///
+    /// labview-mcp measured 2 (inline enabled) and 1 (disabled); the layout of
+    /// this byte by release is reference-derived.
+    pub fn inline_storage(&self) -> Option<u8> {
+        self.inline_storage
+    }
+
+    /// Reports whether "Suspend when called" (`execFlags` bit 12) is set.
+    ///
+    /// This is not a breakpoint flag; see [`Lvsr::has_breakpoints`].
+    pub fn suspend_when_called(&self) -> bool {
+        self.exec_flags & (1 << 12) != 0
+    }
+
+    /// Reports whether "Run when opened" (`execFlags` bit 14) is set.
+    pub fn run_when_opened(&self) -> bool {
+        self.exec_flags & (1 << 14) != 0
+    }
+
+    /// Reports whether the owning library is protected (`execFlags` bit 13).
+    pub fn library_protected(&self) -> bool {
+        self.exec_flags & (1 << 13) != 0
+    }
+
+    /// Reports whether the VI has subroutine priority (`execFlags` bit 17).
+    pub fn is_subroutine(&self) -> bool {
+        self.exec_flags & (1 << 17) != 0
+    }
+
+    /// Decodes the reentrancy setting from `execFlags` bits 5, 7 and 24.
+    ///
+    /// Returns `None` for combinations that no reference measured, rather than
+    /// guessing, for example bit 24 set while bit 5 is clear.
+    pub fn reentrancy(&self) -> Option<Reentrancy> {
+        let bit = |n: u32| self.exec_flags & (1 << n) != 0;
+        match (bit(5), bit(7), bit(24)) {
+            (false, false, false) => Some(Reentrancy::NonReentrant),
+            (true, true, _) => Some(Reentrancy::SharedClones),
+            (true, false, true) => Some(Reentrancy::PreallocatedClones),
+            _ => None,
+        }
+    }
+
+    /// Reports whether "Inline subVI into calling VIs" (`viFlags2` bit 17) is set.
+    pub fn should_inline(&self) -> bool {
+        self.vi_flags2 & (1 << 17) != 0
+    }
+
+    /// Reports whether "Clear indicators when called" (`viFlags2` bit 24) is set.
+    pub fn clear_indicators_when_called(&self) -> bool {
+        self.vi_flags2 & (1 << 24) != 0
+    }
+
     /// Reports whether "Separate compiled code from source file" (`viFlags2` bit 10) is set.
     pub fn separate_compiled_code(&self) -> bool {
         self.vi_flags2 & (1 << 10) != 0
@@ -102,6 +193,9 @@ impl Lvsr {
     }
 
     /// Reports whether the saved breakpoints-set flag (`instrState` bit 29) is set.
+    ///
+    /// Only pylavi labels this bit; pylabview leaves it unknown. Use
+    /// [`Lvsr::suspend_when_called`] for the measured execution setting.
     pub fn has_breakpoints(&self) -> bool {
         self.instrument_state & 0x2000_0000 != 0
     }
@@ -256,6 +350,44 @@ mod tests {
         assert!(lvsr.is_global());
         assert!(!lvsr.is_polymorphic());
         assert!(Lvsr::parse(&payload[..67]).is_err());
+    }
+
+    #[test]
+    fn decodes_execution_settings() {
+        let mut payload = vec![0u8; 137];
+        let exec = (1u32 << 5) | (1 << 12) | (1 << 14) | (1 << 17) | (1 << 24);
+        payload[4..8].copy_from_slice(&exec.to_be_bytes());
+        payload[8..12].copy_from_slice(&((1u32 << 17) | (1 << 24)).to_be_bytes());
+        payload[32..34].copy_from_slice(&5u16.to_be_bytes());
+        payload[36..40].copy_from_slice(&(-1i32).to_be_bytes());
+        payload[136] = 2;
+
+        let lvsr = Lvsr::parse(&payload).unwrap();
+        assert!(lvsr.suspend_when_called());
+        assert!(lvsr.run_when_opened());
+        assert!(lvsr.is_subroutine());
+        assert!(!lvsr.library_protected());
+        assert!(lvsr.should_inline());
+        assert!(lvsr.clear_indicators_when_called());
+        assert_eq!(lvsr.exec_priority(), 5);
+        assert_eq!(lvsr.preferred_exec_system(), -1);
+        assert_eq!(lvsr.inline_storage(), Some(2));
+        assert_eq!(lvsr.reentrancy(), Some(Reentrancy::PreallocatedClones));
+        assert_eq!(Lvsr::parse(&payload[..68]).unwrap().inline_storage(), None);
+    }
+
+    #[test]
+    fn reentrancy_recognises_only_measured_combinations() {
+        let decode = |exec: u32| {
+            let mut payload = vec![0u8; 68];
+            payload[4..8].copy_from_slice(&exec.to_be_bytes());
+            Lvsr::parse(&payload).unwrap().reentrancy()
+        };
+        assert_eq!(decode(0), Some(Reentrancy::NonReentrant));
+        assert_eq!(decode((1 << 5) | (1 << 7)), Some(Reentrancy::SharedClones));
+        assert_eq!(decode(1 << 5), None);
+        assert_eq!(decode(1 << 24), None);
+        assert_eq!(decode(1 << 7), None);
     }
 
     #[test]
