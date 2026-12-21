@@ -311,6 +311,16 @@ impl<'a> Rsrc<'a> {
         self.file_type.is_vi()
     }
 
+    /// Creates an immutable, version-aware query view for this VI.
+    ///
+    /// # Errors
+    ///
+    /// Returns `Unsupported` for non-VI resources, or propagates errors while
+    /// reading the required save record and its LabVIEW version.
+    pub fn vi(&self) -> Result<crate::Vi<'_, 'a>> {
+        crate::Vi::new(self)
+    }
+
     /// Iterates over all blocks in block-table order.
     pub fn blocks(&self) -> impl Iterator<Item = BlockRef<'_, 'a>> {
         self.blocks.iter().map(|block| BlockRef {
@@ -377,13 +387,21 @@ impl<'a> Rsrc<'a> {
     /// Reads the first string from `STRG` section 0 (the VI description),
     /// using the `LVSR` version to select the format-4+ or pre-4 layout.
     pub fn description(&self) -> Result<Option<&'a [u8]>> {
+        let version = self.lvsr()?.version()?;
+        self.description_with_version(version)
+    }
+
+    /// Reads the VI description using a version already resolved by a query view.
+    pub(crate) fn description_with_version(
+        &self,
+        version: crate::Version,
+    ) -> Result<Option<&'a [u8]>> {
         let Some(block) = self.block(b"STRG")? else {
             return Ok(None);
         };
         let section = block
             .section(0)?
             .ok_or_else(|| Error::malformed("missing STRG section 0"))?;
-        let version = self.lvsr()?.version()?;
         crate::parse_strg_description(section.raw_data(), version)
     }
 

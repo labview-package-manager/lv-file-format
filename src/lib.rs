@@ -12,6 +12,7 @@ mod path;
 mod rsrc;
 pub mod vctp;
 mod version;
+mod vi;
 mod vi_tags;
 mod xml;
 
@@ -36,5 +37,6 @@ pub use rsrc::{
 };
 pub use vctp::Vctp;
 pub use version::Version;
+pub use vi::{Vi, ViConnectorPane, ViDiagram, ViMetadata};
 pub use vi_tags::SOURCE_ONLY_TAG;
 pub use xml::{XmlDocument, XmlKind};
