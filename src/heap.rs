@@ -11,9 +11,27 @@ use crate::{Coding, Error, Pth, Result, SectionRef};
 
 /// Well-known version-b heap tag and class identifiers.
 pub mod tags {
+    /// System tag: a generic object node.
+    pub const OBJECT: i32 = -3;
+    /// System tag: an array node.
+    pub const ARRAY: i32 = -4;
+    /// System tag: a reference node.
+    pub const REFERENCE: i32 = -5;
     pub const ARRAY_ELEMENT: i32 = -6;
+    /// System tag: the root object node.
+    pub const ROOT_OBJECT: i32 = -7;
+    /// Attribute ID: the object's class identifier. Attribute IDs are a
+    /// separate namespace from tags, so -2 and -3 do not clash with system tags.
     pub const CLASS: i32 = -2;
     pub const UID: i32 = -3;
+    /// Attribute ID `stockObj`, named by pylabview; its meaning is not established.
+    pub const STOCK_OBJ: i32 = -4;
+    /// Attribute ID `elements`, named by pylabview; its meaning is not established.
+    pub const ELEMENTS: i32 = -5;
+    /// Attribute ID `index`, named by pylabview; its meaning is not established.
+    pub const INDEX: i32 = -6;
+    /// Attribute ID `stockSource`, named by pylabview; its meaning is not established.
+    pub const STOCK_SOURCE: i32 = -7;
     pub const DIAGRAM: i32 = 27;
     pub const LABEL: i32 = 10;
     pub const TEXT_HAIR: i32 = 1;

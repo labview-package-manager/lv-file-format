@@ -6,7 +6,7 @@
           "id": "header", "name": "node header", "offset": 0, "size": 2, "type": "packed header",
           "description": "Two bytes encode size mode, the attribute-presence flag, scope and a compact tag.",
           "values": [["scope 0 / 1 / 2", "Open / leaf / close"], ["scope 3", "Unsupported by this reader"], ["size 0 or 7", "No payload bytes"], ["size 1..4", "Fixed payload byte count"], ["size 6", "Variable-length count follows"], ["size 5", "Unsupported by this reader"]],
-          "valueNote": "Version-b reader contract, not an exhaustive cross-version format specification."
+          "valueNote": "Version-b reader contract, not an exhaustive cross-version format specification. Bit layout, as documented by pylabview and matching this reader: the first byte holds size[7:5], the attribute flag in bit 4, scope[3:2] and the raw tag bits 9..8; the second byte holds raw tag bits 7..0. Size 0 and 7 are the boolean values false and true in pylabview."
         },
         {
           "id": "tag", "name": "extended tag", "offset": "after header", "size": "0 or 4", "type": "conditional i32",
@@ -17,7 +17,7 @@
         {
           "id": "attributes", "name": "attributes", "offset": "after tag", "size": "variable", "type": "conditional attribute list",
           "description": "When the attribute flag is set, a variable-length count and attribute ID/value pairs follow.",
-          "values": [["attribute ID -2", "Class"], ["attribute ID -3", "UID"]],
+          "values": [["attribute ID -2", "Class"], ["attribute ID -3", "UID"], ["attribute ID -4", "stockObj (pylabview)"], ["attribute ID -5", "elements (pylabview)"], ["attribute ID -6", "index (pylabview)"], ["attribute ID -7", "stockSource (pylabview)"]],
           "valueNote": "Attribute IDs, class IDs, field tags and object UIDs are separate namespaces."
         },
         {
@@ -180,7 +180,7 @@
       "guide": [
         ["Section envelope", "Zlib-decode the section, then validate and remove the four-byte heap-length prefix. The diagram begins inside that decoded stream."],
         ["Scoped node stream", "Open pushes a scope; a leaf has no children; close must match the open tag. The same node grammar repeats at any depth."],
-        ["Class vocabulary / selected IDs", "18: front-panel DCO; 19: block-diagram constant DCO; 22: front-panel terminal; 27: diagram. These are not field tags or a full class schema."],
+        ["Class vocabulary / selected IDs", "18: front-panel DCO; 19: block-diagram constant DCO; 22: front-panel terminal; 27: diagram. These are not field tags or a full class schema. The full pylabview lists of 385 class identifiers and about 800 field tags, with the variable-width integer encodings and system tags, are in the heap tag reference (docs/heap-tags.md); they are reference-derived and not read by this crate."],
         ["Field tags / selected IDs", "172: object flags; 283: type descriptor; 571: default data; 589: constant value. Per-class member layouts remain future documentation."],
         ["Control defaults", "A control default carries an optional heap/UID identity, label, heap TypeID and flattened bytes. Resolve the 1-based heap TypeID through DTHP and VCTP before decoding. The default-string reader walks supported scalars, arrays and clusters, preserving string bytes and field/label paths. Invalid type-slice references fail the operation; unsupported, malformed or trailing values are reported per control without discarding other successfully decoded controls."],
         ["Path values", "The heap reader extracts scalar path control defaults and diagram constants through the shared PTH decoder. An object's heap namespace plus UID identifies it; labels alone are not identities."]

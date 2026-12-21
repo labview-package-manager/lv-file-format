@@ -37,7 +37,9 @@ It is not a complete specification of every file accepted by LabVIEW.
 | Native XML | Project/library/class roots, selected scoped properties, member URLs and reader contracts | No complete schema, embedded payload decoder or historical schema comparison |
 
 Disagreements between references and open questions are tracked in the
-[format research register](research-register.md).
+[format research register](research-register.md). Class identifiers, field tags
+and node-grammar details from pylabview are listed in the
+[heap tag reference](heap-tags.md).
 
 The **LabVIEW release context** selector uses application releases, not RSRC
 container format numbers. Its entries are reference contexts, not a list of
