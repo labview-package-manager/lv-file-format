@@ -155,3 +155,60 @@ fn relinks_and_makes_a_vi_source_only_through_the_public_api() {
         before.single_section(b"BDHb").unwrap().unwrap().raw_data()
     );
 }
+
+#[test]
+fn queries_a_vi_through_the_typed_lazy_view() {
+    let mut description = 4u32.to_be_bytes().to_vec();
+    description.extend_from_slice(b"test");
+    let bytes = RsrcBuilder::new(FileType::Vi)
+        .add_section(*b"LVSR", 0, lvsr())
+        .add_section(*b"STRG", 0, description)
+        .add_section(*b"CONP", 0, vec![0, 1])
+        .add_section(*b"VCTP", 0, vec![0, 0, 0, 0, 0])
+        .build()
+        .unwrap();
+    let file = Rsrc::parse(&bytes).unwrap();
+    let vi = file.vi().unwrap();
+
+    assert_eq!(
+        (vi.metadata().version().major, vi.metadata().version().minor),
+        (20, 0)
+    );
+    assert_eq!(
+        vi.metadata().description().unwrap(),
+        Some(b"test".as_slice())
+    );
+    assert!(vi.diagram().graph().unwrap().is_none());
+    assert!(matches!(
+        vi.connector_pane().pattern(),
+        Err(lv_file_format::Error::Malformed(_))
+    ));
+}
+
+#[test]
+fn global_vi_has_no_connector_pane_without_loading_type_pool() {
+    let mut save_record = lvsr();
+    save_record[34..36].copy_from_slice(&lv_file_format::GLOBAL_VI_TYPE.to_be_bytes());
+    let bytes = RsrcBuilder::new(FileType::Vi)
+        .add_section(*b"LVSR", 0, save_record)
+        .add_section(*b"VCTP", 0, vec![0, 0, 0, 0, 0])
+        .build()
+        .unwrap();
+    let file = Rsrc::parse(&bytes).unwrap();
+
+    assert_eq!(file.vi().unwrap().connector_pane().pattern().unwrap(), None);
+}
+
+#[test]
+fn vi_view_rejects_control_resources() {
+    let bytes = RsrcBuilder::new(FileType::Control)
+        .add_section(*b"LVSR", 0, lvsr())
+        .build()
+        .unwrap();
+    let file = Rsrc::parse(&bytes).unwrap();
+
+    assert!(matches!(
+        file.vi(),
+        Err(lv_file_format::Error::Unsupported(_))
+    ));
+}

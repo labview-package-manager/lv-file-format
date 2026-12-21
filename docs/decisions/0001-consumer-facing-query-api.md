@@ -1,6 +1,6 @@
 # Decision 0001: Consumer-facing query API
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-21
 
 ## Context
@@ -40,11 +40,13 @@ The higher-level layer should:
   version branch exists. Support remains specific to the format feature and
   evidence available for it.
 
-The exact view types, method names, and whether XML documents share parts of
-this layer remain open for follow-up. Any version cache must also account for
-mutation: a view over an immutable parsed file can retain the version, while an
-editable representation must not expose stale version-dependent results after
-the saved version record changes.
+The first implementation slice is an immutable `Rsrc::vi()` view with
+`metadata()`, `connector_pane()`, and `diagram()` groups. It resolves and
+retains the `LVSR` save record and version when the view is created, while
+loading each requested structure only when its query is called. XML documents
+and additional query groups remain open for follow-up. Editable representations
+must not expose stale version-dependent results after the saved version record
+changes.
 
 ## Illustrative API sketch
 
