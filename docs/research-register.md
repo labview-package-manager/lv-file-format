@@ -116,7 +116,7 @@ Results that update an open entry are appended to the entries below.
 | U35 | Release range of heap format 3 | lvkit: 8.6; pylabview comment: 10 to 12; no 9.0 file checked here |
 | U36 | The 72-byte `TRec` header | Not described by lvkit or pylabview |
 | U37 | `VITS` values with Set, Map or Tag descriptors, and Variants saved by LabVIEW 7 or older | lvkit does not read them |
-| U38 | Link flag bits other than bit value 2 | lvkit documents only bit 2 |
+| U38 | Link flag bits other than bit value 2 | lvkit documents only bit 2; the WireLint 24.0 corpus shows only 0x0 and 0x2 |
 | U39 | Function descriptor flag bits 0 to 3, 9, 10, 16 and 17 | lvkit calls them unrelated to wiring and unexplained |
 | U40 | Whether the pre-9.0 `DTHP` pool and `CONP` forms can reach the crate's readers | The crate reads only the 9.0 slice form |
 | U41 | Whether the u32 after the heap-to-VI link flag exists for 8.6 pre-release stages | lvkit checked the 8.6.0 release stage only |
