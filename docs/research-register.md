@@ -122,3 +122,14 @@ Results that update an open entry are appended to the entries below.
 | U41 | Whether the u32 after the heap-to-VI link flag exists for 8.6 pre-release stages | lvkit checked the 8.6.0 release stage only |
 | U42 | `NI.Lib.LocalName` as a display name and the membership rule (a class or library file lists its members; a VI's `VILB` record is only its claim) | lvkit states them for libraries and classes; not in the XML atlas yet |
 | U43 | `objFlags` bit meanings for owners not listed in `docs/heap-tags.md`, and the unverified In Range and Coerce and Boolean mechanical-action bits | lvkit marks them unverified or not proved; the fixtures contain no file that isolates them |
+| U44 | `TM80` flag bits 3, 5, 6, 10, 12, 14, 15, 17 and the full meaning of 0 and 1 | pylabview names some with question marks; bit 1 is set on 30 of 54 entries in the 24.0 corpus, which contradicts its strip-chart guess |
+| U45 | The layout of each `DataFill` by type, and the 7.1 `DFDS` default format | pylabview has no 7.1 reader; fill layouts belong to the deferred flattened-data pass |
+| U46 | `defaultDataTMI` and the other fields of the front-panel DCO table | lvkit could not tie the type it names to the control |
+| U47 | The `DSIM` preamble and the `PICC` header | Not decoded by lvkit; the 24.0 corpus has no `DSIM` block |
+| U48 | Whether the pre-8.6 `TM80` layout boundary is 8.6.0.1 | pylabview's claim; lvkit's corpus has only 8.2 and 8.5 files |
+
+### Deferred to a second pass
+
+Flattened data layouts for arrays, strings and paths, and flattened class objects
+(lvkit's sections on them, and the `DataFill` layouts in U45), were left for a
+second pass by decision on 2026-12-21.

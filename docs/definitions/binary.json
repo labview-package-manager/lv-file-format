@@ -272,6 +272,67 @@
       ]
     },
     {
+      "id": "TM80", "title": "Data space type map", "kind": "block", "coordinate": "zlib-decoded section payload",
+      "description": "Maps a slice of the VCTP top-level types to flags that say how each type is used in the VI's data space. Entry i names VCTP top-level type index_shift + i.",
+      "coverage": "Layout from pylabview, confirmed on the two TM80 blocks of the WireLint 24.0 corpus (27 entries each, shift 2, section used exactly). The crate does not read this block.",
+      "total": "variable", "note": "pylabview codes the section with zlib from 10.0 and stores it raw before. A VI can hold several TM80 sections, each with its own index shift. Flag meanings are partial.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Pre-8.6 form", "lvkit reports that LabVIEW 8.2 and 8.5 VIs have no VCTP, so their TM80 holds the type descriptors inline: a u32 count of length-prefixed descriptors (the VCTP layout), then a variable-width count of pairs of a descriptor index and the flags. The index shift is 0 there. It read 142 of 142 such sections exactly. pylabview puts the boundary at 8.6.0.1; lvkit's corpus holds only 8.2 and 8.5 files, so the boundary is untested."],
+        ["Flag bits", "pylabview names bits 0 (data-space alignment padding, uncertain), 2 (front-panel DCO operation data), 4 (chart history), 7 (sub-type) and 13 (has saved data, stored in DFDS), and guesses bit 1 as a strip-chart record. lvkit adds bit 11 as \"no DataFill is stored; the value is the type's empty value\" (1,108 of 1,108 entries). In the WireLint 24.0 corpus bit 1 is set on 30 of the 54 entries across the two blocks, so the strip-chart guess does not fit; bits 12, 14, 15 and 17 also occur and are unnamed."],
+        ["Use by DFDS", "The DFDS walk skips entries with bit 3, 10 or 11, reads a DataFill for entries with bit 13 or 0, and reads a special data-space cluster for Cluster types with bit 2, 4, 5 or 6."]
+      ],
+      "fields": [
+        {"id": "count", "name": "entry count", "offset": 0, "size": "2 or 4", "type": "variable u16/u32", "description": "Number of flag entries.", "values": [], "valueNote": "A high bit in the first u16 selects a second u16, as elsewhere."},
+        {"id": "shift", "name": "index shift", "offset": "after count", "size": "0, 2 or 4", "type": "conditional variable u16/u32", "description": "Offset added to an entry position to get a VCTP top-level type index; present only when the count is non-zero.", "values": [], "valueNote": "Observed as 2 in both 24.0 blocks."},
+        {"id": "flags", "name": "entry flags", "offset": "after shift", "size": "variable", "type": "repeated variable u16/u32 flag words", "description": "One flag word per entry.", "bits": [{"bit": 0, "label": "Data-space alignment padding (pylabview, uncertain)"}, {"bit": 1, "label": "Unknown; pylabview guessed strip-chart record, which the 24.0 corpus does not support", "disputed": true}, {"bit": 2, "label": "Front-panel DCO operation data / special data-space cluster"}, {"bit": 4, "label": "Chart history"}, {"bit": 7, "label": "Sub-type"}, {"bit": 11, "label": "No DataFill stored; value is the type's empty value (lvkit)"}, {"bit": 13, "label": "Has saved data, stored in DFDS"}], "values": [], "valueNote": "Bits 3, 5, 6, 10, 12, 14, 15, 17 and others are unnamed or only used by the DFDS walk. Observed bits in the 24.0 corpus: 0, 1, 11, 12, 13, 14, 15, 17."}
+      ]
+    },
+    {
+      "id": "DFDS", "title": "Default data space", "kind": "block", "coordinate": "zlib-decoded section payload",
+      "description": "The default values of data-space types, stored as a run of typed data fills with no count or length of their own. The matching TM80 entries decide which types have one.",
+      "coverage": "Walk rule from pylabview; where values live by release from lvkit. The 24.0 corpus has two DFDS blocks that inflate to 693 bytes each. The crate reads control defaults from the front-panel heap and does not decode this block.",
+      "total": "variable", "note": "pylabview codes the section with zlib from 8.0 (checked on 8.6) and notes it is raw in 7.1, for which it has no reader. A DataFill is interpreted through the type descriptor at its TM80 position, so the descriptor pool must be read first.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Where a value lives", "lvkit measured 18,662 constants. LabVIEW 10.0 and later keep a constant's value as ConstValue in the block-diagram heap. 9.0.1 keeps DefaultData in the heap. 9.0.0 keeps it only in DFDS, linked by the object's tdOffset plus the TM80 index shift (2,678 of 2,678 kinds agree). 8.2 and 8.5 keep it only in DFDS, with an index shift of 0. A VI has all of its constants' values in one place or none (203 VIs have none)."],
+        ["Types with no DataFill", "An entry with TM80 bit 11 has no DataFill and holds the type's empty value: zero, false, empty string, an array with every dimension 0, a cluster of those, an empty path (the PTH0 record 00000004 00000000) or an empty variant. A refnum that holds a session is never saved, and the stored form where both exist is a zero handle. A class value or tag refnum with no stored value stays a gap."],
+        ["Control defaults", "From 8.6, a control with neither DefaultData in the front-panel heap nor tdOffset holds the type's empty value: lvkit found 0 of 522 stored defaults equal to the empty value, and 410 of 410 controls without DefaultData holding it in their DataFill. In 8.2 and 8.5 files a control has two tdOffset values; the one on the front-panel DCO names the value (a special data-space cluster with one child) and the one inside its ddo names the range or options cluster."],
+        ["Table of front-panel DCOs", "In 10.0 and later files a DataFill that is a repeated block of clusters, one per front-panel control, starts each cluster with dcoIndex (I16), ipCon (U16), syncDisplay (U8), extraUsed (U8), flat (U8), conNum (I8, the connector-pane slot or -1), flagDSO, flagTMI, defaultDataTMI, extraDataTMI and dsSz (I32 each). conNum matches the pane. defaultDataTMI is -1 whenever the heap holds DefaultData (162 of 162). What it names otherwise was not established: the type it points to often does not match the control's kind."]
+      ],
+      "fields": [
+        {"id": "fills", "name": "data fills", "offset": 0, "size": "variable", "type": "repeated typed data fills", "opaque": true, "description": "One fill per qualifying TM80 entry, in TM80 order, each laid out by its type descriptor.", "values": [], "valueNote": "No count or terminator. The layout of each fill depends on the flattened-data rules for its type, which are not described here."}
+      ]
+    },
+    {
+      "id": "PICC", "title": "Decoration points", "kind": "block", "coordinate": "raw section payload",
+      "description": "Per-instance geometry for a decoration or label leader: a short header and a list of points. An object names the section through its ImageInternalsResID.",
+      "coverage": "Layout from lvkit; four 12-byte sections in the WireLint 24.0 corpus all hold a four-byte header and two points. The crate does not read this block.",
+      "total": "4 + 4 * N bytes", "note": "Coordinates are absolute and share the frame of the owning object's bounds.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Head and tail", "In the two decoded lvkit samples the first point is at the originating edge and the second at the target edge, with the arrowhead at the target. This is a positional observation, not a documented flag; the header may carry one."]
+      ],
+      "fields": [
+        {"id": "header", "name": "header", "offset": 0, "size": 4, "type": "opaque u32", "opaque": true, "description": "Purpose not decoded; it looks like a style discriminator rather than a length.", "values": [["00 02 01 02", "Seen on a thick line with arrow (lvkit)"], ["00 92 09 02", "Seen on a label leader (lvkit) and on all four 24.0 corpus sections"]], "valueNote": "Each sample seen has a distinct value apart from the shared leader header."},
+        {"id": "points", "name": "points", "offset": 4, "size": "N * 4", "type": "repeated (i16 y, i16 x)", "description": "Big-endian signed pairs, y before x.", "values": [], "valueNote": "The point count is (length - 4) / 4; the 24.0 corpus sections have no remainder."}
+      ]
+    },
+    {
+      "id": "DSIM", "title": "Embedded picture", "kind": "block", "coordinate": "raw section payload",
+      "description": "An embedded picture pasted into a diagram or panel. A decoration refers to it by a positive ImageResID that is the section index; the palette shapes use negative ids.",
+      "coverage": "Reference-derived from lvkit only; not present in the 24.0 corpus survey and not read by the crate.",
+      "total": "preamble + PNG", "note": "The drawn footprint is the object's own bounds, not the image size.",
+      "sources": ["THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Locating the image", "lvkit finds the PNG by its eight-byte signature and ends it just after the IEND chunk (the tag plus its four-byte CRC). In its sample the signature starts at offset 46 and the image is 1402 by 1122 RGB. The preamble holds size or scaling fields that are not decoded."]
+      ],
+      "fields": [
+        {"id": "preamble", "name": "preamble", "offset": 0, "size": "variable", "type": "opaque span", "opaque": true, "description": "Size and scaling fields before the image.", "values": [], "valueNote": "Not decoded; 46 bytes in the one lvkit sample."},
+        {"id": "png", "name": "PNG image", "offset": "after preamble", "size": "variable", "type": "PNG file", "description": "A complete PNG stream.", "values": [["89 50 4E 47 0D 0A 1A 0A", "PNG signature"]], "valueNote": "Found by signature, not by a stored offset."}
+      ]
+    },
+    {
       "id": "BLOCK-ENTRY", "title": "Block directory entry", "kind": "header", "coordinate": "block directory entry",
       "description": "One 12-byte entry inside the block table. It describes a peer resource block, not a heap node.",
       "coverage": "Current RSRC reader/writer contract; release-specific applicability is not established.",
