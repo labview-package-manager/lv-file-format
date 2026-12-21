@@ -133,6 +133,11 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   "Insanity detected in heap BDHP") comes from labview-mcp's crash-signature and
   AIXML notes; pylabview's `LIbd` and `LIfp` classes use the same identifiers
   for their link lists.
+- **Link kinds and save information.** `newLinkObject` and the `LinkObj*` classes in
+  pylabview's `LVlinkinfo.py` gave the 113 kind identifiers, their class names,
+  which kinds have no tail reader, and the nested save-information groups
+  (`BasicLinkSaveInfo`, `VILinkRefInfo`, `TypedLinkSaveInfo`,
+  `OffsetLinkSaveInfo`, `HeapToVILinkSaveInfo`) with their version gates.
 - **Paths.** pylabview's `LVPath0` and `LVPath1` in `LVclasses.py` (the latter
   handles both `PTH1` and `PTH2`) and lvpm's `decode_pth0` in
   `crates/lvpm-core/src/linker.rs` for kinds, symbolic roots and drive handling.

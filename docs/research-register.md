@@ -66,7 +66,9 @@ delete the entry here.
 | U19 | Text encoding of component bytes | pylabview uses the VI's text encoding setting |
 | U20 | Whether empty components mid-path mean anything | labview-mcp measured leading ones only |
 | U21 | Complete list of symbolic roots (`<vilib>`, `<userlib>`, `<instrlib>`, others) | lvpm maps three and keeps the rest as other |
-| U22 | Link-object tails beyond those the crate decodes | Preserved only in tolerant mode |
+| U22 | Tails of the 111 link kinds this crate does not decode | pylabview has no reader for 65 of its 113 kinds and only partial readers for some of the rest; preserved only in tolerant mode |
+| U24 | Meaning of the VI link reference group fields other than the library version | pylabview leaves them as unnamed fields A, 4, B, C and D |
+| U25 | Whether pylabview's link version gates match the crate's (8.5 and 8.6 flag width, 14.0 packed flag byte, 12.0 typed flag word, 8.2 offset list) | The crate matches the first two; the others are not checked |
 
 ### Sources
 
