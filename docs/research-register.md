@@ -121,3 +121,4 @@ Results that update an open entry are appended to the entries below.
 | U40 | Whether the pre-9.0 `DTHP` pool and `CONP` forms can reach the crate's readers | The crate reads only the 9.0 slice form |
 | U41 | Whether the u32 after the heap-to-VI link flag exists for 8.6 pre-release stages | lvkit checked the 8.6.0 release stage only |
 | U42 | `NI.Lib.LocalName` as a display name and the membership rule (a class or library file lists its members; a VI's `VILB` record is only its claim) | lvkit states them for libraries and classes; not in the XML atlas yet |
+| U43 | `objFlags` bit meanings for owners not listed in `docs/heap-tags.md`, and the unverified In Range and Coerce and Boolean mechanical-action bits | lvkit marks them unverified or not proved; the fixtures contain no file that isolates them |
