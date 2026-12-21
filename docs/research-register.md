@@ -45,6 +45,8 @@ delete the entry here.
 | U8 | Content grammar of `FPHP` and `BDHP` | No reference documents it; `FPHc` and `BDHc` parsing is a TODO in pylabview and the crate only hashes their content |
 | U9 | Other heap identifiers pylabview lists: `FPHT`, `FPHX`, `FPHB` | Not handled by the crate; nothing says if files exist |
 | U10 | Whether LabVIEW diagnostics naming "BDHP" for `BDHb` files reflect an internal heap name only | Inferred from labview-mcp crash notes and link-list identifiers |
+| U26 | Meaning of most of the ~800 field tags and 385 classes in `docs/heap-tags.md` | Names only; no value layouts. The same field number can name different fields under different classes, and pylabview's class-specific lists cover only some classes |
+| U27 | Whether tag and class numbering is stable across releases | pylabview's lists accumulate names across versions without recording when each appeared |
 | U11 | `VITS` layout | labview-mcp reports a second copy of a type definition inside `VITS` with mixed `u16` and `u8` length prefixes and says pylabview fails to parse it on nearly every file |
 
 ### Type descriptors

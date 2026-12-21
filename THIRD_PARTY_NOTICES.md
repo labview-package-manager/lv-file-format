@@ -133,6 +133,12 @@ pulling or cloning anything new: pylabview `bc31b96` (2026-11-26), pylavi
   "Insanity detected in heap BDHP") comes from labview-mcp's crash-signature and
   AIXML notes; pylabview's `LIbd` and `LIfp` classes use the same identifiers
   for their link lists.
+- **Heap tags.** `SL_CLASS_TAGS`, `OBJ_FIELD_TAGS`, the per-class tag lists,
+  `CLASS_EN_TO_TAG_LIST_MAPPING`, the `NODE_*_TAGS_LIST` content-kind lists, the
+  node header and variable-width field readers in pylabview's `LVheap.py`,
+  `LVblock.py` and `LVmisc.py`, summarised in `docs/heap-tags.md`. The
+  identifiers the crate already used (classes 18, 19, 22 and 27; fields 172,
+  283, 571 and 589) match.
 - **Link kinds and save information.** `newLinkObject` and the `LinkObj*` classes in
   pylabview's `LVlinkinfo.py` gave the 113 kind identifiers, their class names,
   which kinds have no tail reader, and the nested save-information groups
