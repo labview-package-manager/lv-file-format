@@ -16,13 +16,38 @@ delete the entry here.
 | ID | Area | What differs | Current handling | How to resolve |
 |---|---|---|---|---|
 | D1 | `LVSR` `viFlags2` bit 2 | pylabview names it `SystemVI`; pylavi uses it as "save for previous" | Atlas marks the bit disputed; no accessor | Save the same VI with and without "Save for Previous Version" and diff the word; check a system VI such as one in `vi.lib` |
-| D2 | Breakpoints | pylavi: `instrState` bit 29 is "breakpoints set", bit 30 also counts as debuggable, and offset 116 is a breakpoint count. pylabview and labview-mcp: breakpoint-like state is `execFlags` bit 12 meaning "suspend when called" | Crate keeps `has_breakpoints` (bit 29, single source) and adds `suspend_when_called` (bit 12, measured) | Save VIs with a real breakpoint, with suspend-when-called, and with neither; compare bits 29, 30, offset 116 and `execFlags` bit 12 |
+| D2 | Breakpoints | pylavi: `instrState` bit 29 is "breakpoints set", bit 30 also counts as debuggable, and offset 116 is a breakpoint count. pylabview and labview-mcp: breakpoint-like state is `execFlags` bit 12 meaning "suspend when called" | Crate keeps `has_breakpoints` (bit 29, single source) and adds `suspend_when_called` (bit 12, measured) | Save VIs with a real breakpoint, with suspend-when-called, and with neither; compare bits 29, 30, offset 116 and `execFlags` bit 12 **Fixture evidence:** in the WireLint corpus (24.0) bit 29 and an offset-116 value of 1 occur together on the single no-breakpoints fixture, `execFlags` bit 12 is never set, and bit 30 is set on every file including one with bit 9 clear, so bit 30 cannot mean debug capability there. Still open: whether that fixture really holds a breakpoint, checked in LabVIEW. |
 | D3 | Reentrancy bit names | pylavi calls `execFlags` bit 24 "reentrant" and bit 5 "preallocate"; pylabview and labview-mcp call bit 5 `IsReentrant` and bit 24 `SaveParallel` | Same masks, so the decoded combination agrees; atlas uses the measured meaning | Confirm the combination table for bit 24 set with bit 5 clear, which no source measured |
 | D4 | `execPrio` range | pylabview expects 0..4; labview-mcp measured 5 for subroutine with `execFlags` bit 17 | Atlas lists 0, 1 and 5 | Measure values 2, 3 and 4 against the VI Server priority names |
 | D5 | Type code 0x33 | pylabview names it Picture; this crate reads its defaults as length plus bytes alongside 0x30 | Atlas notes both | Find a LabVIEW-saved picture control and compare its descriptor and default data |
-| D6 | `PTH0` kind 3 | The crate maps it to UNC by analogy with the `unc ` tag. pylabview says kinds can be 0..3 but has seen only 0 and 1; lvpm treats values above 2 as unknown | Atlas labels it "crate mapping only" | Find or create a `PTH0` with kind 3 (a UNC path) and read its record |
-| D7 | Heap block by release | pylabview comments associate `BDHP` with LabVIEW 5 to 7 beta, `BDHb` with 7 and 8, and `BDHc` with 10 to 12. labview-mcp and this crate handle current LabVIEW files that carry `FPHb` and `BDHb` | Atlas does not assert a release range for any heap variant | Survey which heap blocks files saved by 7, 8.6, 2010, 2014 and 2020+ contain |
+| D6 | `PTH0` kind 3 | The crate maps it to UNC by analogy with the `unc ` tag. pylabview says kinds can be 0..3 but has seen only 0 and 1; lvpm treats values above 2 as unknown | Atlas labels it "crate mapping only" | Find or create a `PTH0` with kind 3 (a UNC path) and read its record **Fixture evidence:** none of the 48 `PTH0` records in the 24.0 corpus has kind 2 or 3. |
+| D7 | Heap block by release | pylabview comments associate `BDHP` with LabVIEW 5 to 7 beta, `BDHb` with 7 and 8, and `BDHc` with 10 to 12. labview-mcp and this crate handle current LabVIEW files that carry `FPHb` and `BDHb` | Atlas does not assert a release range for any heap variant | Survey which heap blocks files saved by 7, 8.6, 2010, 2014 and 2020+ contain **Fixture evidence:** all 53 WireLint fixtures (24.0) carry `FPHb` and `BDHb` and no `FPHP`, `BDHP`, `FPHc` or `BDHc`, so the pylabview era comments do not describe 24.0. |
 | D8 | lvpm `PTH0` encoder comment | Its comment says a `u32` component count, while its decoder reads a `u16` kind and a `u16` count; the bytes agree for kind 0 | None needed | None; recorded only so the comment is not copied |
+
+## Evidence from the WireLint fixture corpus
+
+A read-only survey of the 53 binary files (52 `.vi` and one `.ctl`) under
+WireLint's `tests/fixtures`, all saved by LabVIEW 24.0, was run with
+`cargo run --example survey -- <directory>`. The fixtures are not copied into
+this repository. They were built for WireLint rules, not as a format sample,
+so they cannot test older releases, `PTH1`, `PTH2` or most link kinds.
+
+Results that support the atlas:
+
+- `LVSR` is 160 bytes in every file. Beyond pylabview's 144-byte layout, the
+  digest at offset 144 is the MD5 of the empty string, `inlineStg` is 1, the
+  padding at 137 is zero and the word at 140 is `0xFFFFFFFF`.
+- `viFlags2` bit 10 is clear exactly on the two fixtures built as embedded code.
+- `execFlags` bit 13 is set on the protected fixture, bit 20 on the control, bit
+  0 on broken VIs and bit 31 on both polymorphic VIs.
+- `BDPW` is 48 bytes wherever present, and `hash_2` is present.
+- Absolute `PTH0` paths start with `<vilib>`; relative ones have one or two
+  leading empty components, as labview-mcp measured.
+- Only `VILB`, `IUVI`, `VIVI`, `VIPI`, `FPPI` and `DDPI` link kinds appear.
+- Type descriptors use only flag bit 6 and these type codes: 0x00 to 0x03,
+  0x05 to 0x07, 0x21, 0x30, 0x32, 0x50, 0x60, 0x64, 0x70, 0x80 and 0xF0 to 0xF2.
+
+Results that update an open entry are appended to the entries below.
 
 ## Unknown or unverified
 
@@ -30,11 +55,11 @@ delete the entry here.
 
 | ID | Question | Sources | Notes |
 |---|---|---|---|
-| U1 | Meaning of `field0C` (all bits except 2), `flags10`, `execState`, `field28`/`field2C`/`field30`, `field4C`, `field50_md5`, `field70`, `field78_md5` | pylabview names the widths only | Diff VIs differing in one setting at a time; check whether `execState` equals the live VI Server property |
-| U2 | Inputs of `libpass_md5`, `field50_md5`, `field78_md5` and `viSignature` | pylabview calls them MD5 or hash; no formula | Compare against the `BDPW` hash inputs; vary the library password |
-| U3 | Polarity of `buttonsHidden` and of `frontpFlags` bit 7 | pylabview describes display settings, but names the first "hidden" | Toggle the toolbar button settings and diff |
+| U1 | Meaning of `field0C` (all bits except 2), `flags10`, `execState`, `field28`/`field2C`/`field30`, `field4C`, `field50_md5`, `field70`, `field78_md5` | pylabview names the widths only | Diff VIs differing in one setting at a time; check whether `execState` equals the live VI Server property **Fixture evidence (24.0):** `execState` is 0 only on the 5 files whose `execFlags` mark them broken, so it matches the live ExecState (0 bad, 1 idle). `field0C` is `0x4`, `flags10` is `0x3`, `field4C` is 0 and `field70` is 0 in every file; the 12 bytes at offset 40 are zero in every file. |
+| U2 | Inputs of `libpass_md5`, `field50_md5`, `field78_md5` and `viSignature` | pylabview calls them MD5 or hash; no formula | Compare against the `BDPW` hash inputs; vary the library password **Fixture evidence:** `libpass_md5` is the MD5 of the empty string in every file; `field50_md5` and `field78_md5` are zero on the 5 files with a zero `viSignature` and otherwise one value is shared by 22 files while the rest are distinct. |
+| U3 | Polarity of `buttonsHidden` and of `frontpFlags` bit 7 | pylabview describes display settings, but names the first "hidden" | Toggle the toolbar button settings and diff **Fixture evidence:** `buttonsHidden` is `0xbc` for the two globals and the control and 0 elsewhere; `frontpFlags` is `0x1f` in every file; neither answers the polarity question. |
 | U4 | `execPrio` values 2 to 4, `prefExecSyst` values 1, 2 and 4, `inlineStg` value 0 | labview-mcp measured only some values | Measure each dialog choice |
-| U5 | Release boundaries for each `LVSR` field group (7.0, 8.0, 10.0 release, 14.0, 15.0) and the 120-byte size | pylabview code gates and size comments, not measurements | Needs LabVIEW-saved fixtures around each boundary; the roadmap already requires them |
+| U5 | Release boundaries for each `LVSR` field group (7.0, 8.0, 10.0 release, 14.0, 15.0) and the 120-byte size | pylabview code gates and size comments, not measurements | Needs LabVIEW-saved fixtures around each boundary; the roadmap already requires them **Fixture evidence:** every fixture was saved by 24.0 and every `LVSR` is 160 bytes, so the corpus cannot test any older boundary. Files saved by 7.1, 8.x, 10.0, 14 and 15 are needed. |
 | U6 | The crate reads `inlineStg` by payload length, not by saved version | Crate behavior | Decide whether to gate by version once U5 is settled |
 
 ### `BDPW` and heaps
@@ -44,7 +69,7 @@ delete the entry here.
 | U7 | First build that stores `hash_2` | Absent in 7.1 and present in 8.6 beta 7 per pylabview; `>= 8.0` is its code condition |
 | U8 | Content grammar of `FPHP` and `BDHP` | No reference documents it; `FPHc` and `BDHc` parsing is a TODO in pylabview and the crate only hashes their content |
 | U9 | Other heap identifiers pylabview lists: `FPHT`, `FPHX`, `FPHB` | Not handled by the crate; nothing says if files exist |
-| U10 | Whether LabVIEW diagnostics naming "BDHP" for `BDHb` files reflect an internal heap name only | Inferred from labview-mcp crash notes and link-list identifiers |
+| U10 | Whether LabVIEW diagnostics naming "BDHP" for `BDHb` files reflect an internal heap name only | Inferred from labview-mcp crash notes and link-list identifiers **Fixture evidence:** in the 24.0 corpus `LIbd` lists carry the identifier `BDHP`, `LIfp` lists `FPHP`, `LIds` lists `VIDS` and `LIvi` lists `LVIN` (or `LVCC` for a control), while the heap blocks are `BDHb` and `FPHb`, so the `BDHP` and `FPHP` names are link-list identifiers there. |
 | U26 | Meaning of most of the ~800 field tags and 385 classes in `docs/heap-tags.md` | Names only; no value layouts. The same field number can name different fields under different classes, and pylabview's class-specific lists cover only some classes |
 | U27 | Whether tag and class numbering is stable across releases | pylabview's lists accumulate names across versions without recording when each appeared |
 | U11 | `VITS` layout | labview-mcp reports a second copy of a type definition inside `VITS` with mixed `u16` and `u8` length prefixes and says pylabview fails to parse it on nearly every file |
@@ -54,7 +79,7 @@ delete the entry here.
 | ID | Question | Notes |
 |---|---|---|
 | U12 | Refnum bodies for each reference kind | Only the `u16` kind is mapped |
-| U13 | Descriptor flag bits 0 to 5 and 7; main types 8 and 0xF | pylabview marks them unknown |
+| U13 | Descriptor flag bits 0 to 5 and 7; main types 8 and 0xF | pylabview marks them unknown **Fixture evidence:** across 433 descriptors in the 24.0 corpus only flag bit 6 was ever set. |
 | U14 | Bodies for tag, measure data, fixed-point, external data, block variants and `String2` (0x31) | Exist in pylabview classes; not summarised in the atlas |
 | U15 | Version gates in pylabview (8.0 development stage, 8.0 beta, 8.2 beta, 8.0 release stage, 10.0 alpha) | Code conditions; their stage arguments were read from `isGreaterOrEqVersion` |
 | U16 | Type-map flags in `TM80` | pylabview lists names with several guesses; not in the atlas |
@@ -64,7 +89,7 @@ delete the entry here.
 
 | ID | Question | Notes |
 |---|---|---|
-| U18 | Where `PTH1` and `PTH2` appear, and how they differ | pylabview parses them with one class and no reference separates them |
+| U18 | Where `PTH1` and `PTH2` appear, and how they differ | pylabview parses them with one class and no reference separates them **Fixture evidence:** the 24.0 corpus contains only `PTH0` records (no `PTH1`, `PTH2` or zero-length records). |
 | U19 | Text encoding of component bytes | pylabview uses the VI's text encoding setting |
 | U20 | Whether empty components mid-path mean anything | labview-mcp measured leading ones only |
 | U21 | Complete list of symbolic roots (`<vilib>`, `<userlib>`, `<instrlib>`, others) | lvpm maps three and keeps the rest as other |

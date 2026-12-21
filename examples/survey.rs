@@ -1,0 +1,251 @@
+//! Read-only survey of LabVIEW binary files, used to check the format atlas
+//! against saved files.
+//!
+//! Usage: `cargo run --example survey -- <directory> [--files]`
+//!
+//! The directory is searched recursively for `.vi`, `.vim`, `.vit` and `.ctl`
+//! files. Nothing is copied or modified. The report counts, per saved
+//! version, `LVSR` sizes and flag bits, heap and `BDPW` blocks, link kinds and
+//! list identifiers, path kinds and type descriptor codes. With `--files`, one
+//! summary line per file is printed first. The output describes only the files
+//! given, so state which corpus a result came from when recording it.
+
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use lv_file_format::vctp::read_td_header;
+use lv_file_format::{LinkBlock, LinkParseMode, Rsrc};
+
+type Counter = BTreeMap<String, usize>;
+
+#[derive(Default)]
+struct Report {
+    sections: BTreeMap<&'static str, Counter>,
+}
+
+impl Report {
+    fn add(&mut self, section: &'static str, key: impl Into<String>) {
+        *self
+            .sections
+            .entry(section)
+            .or_default()
+            .entry(key.into())
+            .or_default() += 1;
+    }
+
+    fn add_bits(&mut self, section: &'static str, word: u32) {
+        for bit in (0..32).filter(|bit| word & (1 << bit) != 0) {
+            self.add(section, format!("bit {bit:02}"));
+        }
+    }
+
+    fn print(&self) {
+        for (title, counter) in &self.sections {
+            println!("\n## {title}");
+            for (key, count) in counter {
+                println!("{count:5}  {key}");
+            }
+        }
+    }
+}
+
+fn collect(dir: &Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect(&path, found);
+        } else if path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| matches!(ext, "vi" | "vim" | "vit" | "ctl"))
+        {
+            found.push(path);
+        }
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn survey(path: &Path, report: &mut Report, per_file: bool) {
+    let Ok(bytes) = fs::read(path) else {
+        report.add("failures", "unreadable file");
+        return;
+    };
+    let rsrc = match Rsrc::parse(&bytes) {
+        Ok(rsrc) => rsrc,
+        Err(error) => {
+            report.add("failures", error.to_string());
+            return;
+        }
+    };
+    let (Ok(lvsr), Ok(Some(section))) = (rsrc.lvsr(), rsrc.section(b"LVSR", 0)) else {
+        report.add("failures", "no LVSR");
+        return;
+    };
+    let Ok(version) = lvsr.version() else {
+        report.add("failures", "undecodable version");
+        return;
+    };
+    let raw = section.raw_data();
+    let major = version.major;
+    report.add(
+        "versions",
+        format!(
+            "{}.{}.{} stage {} build {}",
+            version.major, version.minor, version.bugfix, version.stage, version.build
+        ),
+    );
+    report.add("LVSR length", format!("major {major}: {} bytes", raw.len()));
+    report.add_bits("execFlags", lvsr.exec_flags());
+    report.add_bits("viFlags2", lvsr.vi_flags2());
+    report.add_bits("instrState", lvsr.instrument_state());
+    report.add("execPrio", lvsr.exec_priority().to_string());
+    report.add("prefExecSyst", lvsr.preferred_exec_system().to_string());
+    report.add("inlineStg", format!("{:?}", lvsr.inline_storage()));
+    report.add("viType", lvsr.vi_type().to_string());
+    report.add("reentrancy", format!("{:?}", lvsr.reentrancy()));
+
+    let word = |offset: usize| u32::from_be_bytes(raw[offset..offset + 4].try_into().expect("4"));
+    let half = |offset: usize| u16::from_be_bytes(raw[offset..offset + 2].try_into().expect("2"));
+    report.add("field0C (12)", format!("{:#010x}", word(12)));
+    report.add("flags10 (16)", format!("{:#06x}", half(16)));
+    report.add("window flags (18)", format!("{:#06x}", half(18)));
+    report.add("buttonsHidden (20)", format!("{:#06x}", half(20)));
+    report.add("frontpFlags (22)", format!("{:#06x}", half(22)));
+    report.add("execState (28)", format!("{:#010x}", word(28)));
+    report.add("field28/2C/30 (40)", hex(&raw[40..52]));
+    report.add(
+        "viSignature all zero (52)",
+        raw[52..68].iter().all(|b| *b == 0).to_string(),
+    );
+    if raw.len() >= 96 {
+        report.add("grid FP/BD (68, 72)", format!("{}/{}", word(68), word(72)));
+        report.add(
+            "field4C/ctrlIndStyle (76, 78)",
+            format!("{}/{}", half(76), half(78)),
+        );
+        report.add("field50_md5 (80)", hex(&raw[80..96]));
+    }
+    if raw.len() >= 120 {
+        report.add("libpass_md5 (96)", hex(&raw[96..112]));
+        report.add(
+            "field70/field74 (112, 116)",
+            format!("{}/{}", word(112), word(116) as i32),
+        );
+    }
+    if raw.len() >= 136 {
+        report.add("field78_md5 (120)", hex(&raw[120..136]));
+    }
+    if raw.len() > 136 {
+        report.add("bytes from 136", hex(&raw[136..]));
+    }
+
+    let idents: Vec<String> = rsrc
+        .blocks()
+        .map(|block| String::from_utf8_lossy(&block.ident()).into_owned())
+        .collect();
+    let heaps: Vec<&String> = idents
+        .iter()
+        .filter(|ident| ident.starts_with("FPH") || ident.starts_with("BDH"))
+        .collect();
+    report.add("heap blocks", format!("major {major}: {heaps:?}"));
+    for ident in &idents {
+        report.add("block counts", format!("major {major}: {ident}"));
+    }
+    if let Ok(Some(bdpw)) = rsrc.single_section(b"BDPW") {
+        report.add(
+            "BDPW length",
+            format!("major {major}: {} bytes", bdpw.raw_data().len()),
+        );
+    }
+
+    for block in [
+        LinkBlock::Vi,
+        LinkBlock::BlockDiagram,
+        LinkBlock::FrontPanel,
+        LinkBlock::DataSpace,
+    ] {
+        match rsrc.link_section(block, LinkParseMode::Tolerant) {
+            Ok(Some(links)) => {
+                report.add(
+                    "link list identifiers",
+                    format!("{block:?}: {}", String::from_utf8_lossy(&links.list_ident)),
+                );
+                for object in &links.objects {
+                    report.add(
+                        "link kinds",
+                        format!("{block:?}: {}", String::from_utf8_lossy(&object.ident)),
+                    );
+                    let path = &object.path;
+                    report.add(
+                        "path encoding and kind",
+                        format!(
+                            "{:?} {:?} zero_length={}",
+                            path.encoding, path.kind, path.zero_length
+                        ),
+                    );
+                    if let Some(root) = path.symbolic_root() {
+                        report.add("symbolic roots", String::from_utf8_lossy(root));
+                    }
+                    if let Some(levels) = path.relative_up_levels() {
+                        report.add(
+                            "relative paths: leading empty components",
+                            levels.to_string(),
+                        );
+                    }
+                }
+            }
+            Ok(None) => {}
+            Err(error) => report.add("failures", format!("{block:?} links: {error}")),
+        }
+    }
+
+    if let Ok(Some(vctp)) = rsrc.vctp() {
+        for offset in vctp.flat_offsets() {
+            let mut cursor = *offset;
+            if let Ok((type_code, flags, _)) = read_td_header(vctp.raw(), &mut cursor) {
+                report.add("type descriptor codes", format!("{type_code:#04x}"));
+                report.add_bits("type descriptor flag bits", u32::from(flags));
+            }
+        }
+    }
+
+    if per_file {
+        println!(
+            "{} exec={:#010x} flags2={:#010x} state={:#010x} type={} len={}",
+            path.display(),
+            lvsr.exec_flags(),
+            lvsr.vi_flags2(),
+            lvsr.instrument_state(),
+            lvsr.vi_type(),
+            raw.len()
+        );
+    }
+}
+
+fn main() -> ExitCode {
+    let mut args = env::args().skip(1);
+    let Some(root) = args.next() else {
+        eprintln!("usage: survey <directory> [--files]");
+        return ExitCode::FAILURE;
+    };
+    let per_file = args.any(|arg| arg == "--files");
+    let mut files = Vec::new();
+    collect(Path::new(&root), &mut files);
+    files.sort();
+    let mut report = Report::default();
+    for path in &files {
+        survey(path, &mut report, per_file);
+    }
+    println!("files found: {}", files.len());
+    report.print();
+    ExitCode::SUCCESS
+}
