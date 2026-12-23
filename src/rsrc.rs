@@ -53,6 +53,8 @@ pub enum FileType {
     SourceOnlyVi,
     /// Source-only control or typedef (`sVCC`).
     SourceOnlyControl,
+    /// Palette menu (`LMNU`), the `.mnu` files of the LabVIEW menu tree.
+    Menu,
 }
 
 impl FileType {
@@ -63,6 +65,7 @@ impl FileType {
             b"LVCC" => Ok(Self::Control),
             b"sVIN" => Ok(Self::SourceOnlyVi),
             b"sVCC" => Ok(Self::SourceOnlyControl),
+            b"LMNU" => Ok(Self::Menu),
             _ => Err(Error::unsupported(
                 "unsupported RSRC signature, version, or file type",
             )),
@@ -76,6 +79,7 @@ impl FileType {
             Self::Control => *b"LVCC",
             Self::SourceOnlyVi => *b"sVIN",
             Self::SourceOnlyControl => *b"sVCC",
+            Self::Menu => *b"LMNU",
         }
     }
 

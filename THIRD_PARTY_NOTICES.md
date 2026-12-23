@@ -343,6 +343,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Palette menus (`.mnu`)
+
+pylabview names the `LMNU` file type (`FILE_FMT_TYPE.MenuPalette`) and defines
+`CPST` as a string list with a 4-byte count and 1-byte string lengths.
+labview-mcp's `PaletteIndex.cs` documents that a `.mnu` is an `RSRC`/`LMNU`
+resource, that item names are length-prefixed strings, and that `PTH0` records
+name the containers in which items are looked up. The reader's `CPST` and
+`LPTH` support follows these two sources; it has not been checked against saved
+files in this repository.
+
 ## Rust dependencies
 
 The crate uses `flate2` for zlib coding, `roxmltree` for XML parsing, and, behind

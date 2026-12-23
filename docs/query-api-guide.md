@@ -12,6 +12,7 @@ rationale.
 | `Rsrc::vi()` | `Vi` | `metadata()`, `connector_pane()`, `diagram()` |
 | `XmlDocument::class()` | `ClassView` | `metadata()`, `hierarchy()`, `members()`, `private_data()` |
 | `XmlDocument::library()` | `LibraryView` | `metadata()`, `members()` |
+| `Rsrc::menu()` | `MenuView` | `indices()`, `items(index)`, `paths(index)` |
 
 Open: a `.lvproj` view, typedef-bound field labels in the class view, library
 icons, `ParentClassLinkInfo` parents, and views over blocks the crate does not

@@ -95,3 +95,15 @@ caller, as the hierarchy example shows.
 Friends List. Which scope wins when an item and its folder both carry one is
 unmeasured; the view applies the item's own value and says so. Project views
 remain open.
+
+## Follow-up: menu view
+
+`Rsrc::menu()` adds a binary view for palette menus (`.mnu`, file type `LMNU`)
+instead of widening `Vi`. A menu has no `LVSR`, so it has no saved version, and
+`FileType::Menu` is not a VI (`is_vi()` is false). The view lists the section
+indices of the `CPST` and `LPTH` blocks (`indices()`) and reads the item names
+(`items(index)`) and container paths (`paths(index)`) of a section. Only what
+pylabview and labview-mcp document is read; the other blocks and the meaning of
+the indices are open in the research register (U65 to U68). A resource with a
+different type tag is `Unsupported`. Malformed records are `Malformed`, not
+guessed.
