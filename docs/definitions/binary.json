@@ -73,7 +73,7 @@
       "fields": [
         {"id": "signature", "name": "signature", "offset": 0, "size": 6, "type": "6-byte signature", "description": "RSRC followed by CR and LF.", "values": [["52 53 52 43 0D 0A", "RSRC + CR LF"]], "valueNote": "Signature accepted by the current format-3 reader."},
         {"id": "format", "name": "format", "offset": 6, "size": 2, "type": "u16", "description": "Container format version, not the LabVIEW application version.", "values": [["3", "Supported container format"]], "valueNote": "Other historical variants are not described here."},
-        {"id": "filetype", "name": "file type", "offset": 8, "size": 4, "type": "FourCC", "description": "Resource file kind recorded inside the header.", "values": [["LVIN", "VI"], ["sVIN", "Source-only VI"], ["LVCC", "Control / typedef"], ["sVCC", "Source-only control / typedef"]], "valueNote": "Values supported by the current reader; the filename extension is a separate concept."},
+        {"id": "filetype", "name": "file type", "offset": 8, "size": 4, "type": "FourCC", "description": "Resource file kind recorded inside the header.", "values": [["LVIN", "VI"], ["sVIN", "Source-only VI"], ["LVCC", "Control / typedef"], ["sVCC", "Source-only control / typedef"], ["LMNU", "Palette menu (.mnu)"]], "valueNote": "Values supported by the current reader; the filename extension is a separate concept."},
         {"id": "creator", "name": "creator", "offset": 12, "size": 4, "type": "FourCC", "description": "Creator signature accepted by the current reader.", "values": [["LBVW", "LabVIEW creator"]], "valueNote": "Not a complete historical creator catalog."},
         {"id": "infoOffset", "name": "info offset", "offset": 16, "size": 4, "type": "u32 / file offset", "description": "Points to the next header; the final header points to itself.", "values": [], "valueNote": "Unsigned file offset constrained by the header-chain validation."},
         {"id": "infoSize", "name": "info size", "offset": 20, "size": 4, "type": "u32 / byte count", "description": "Size of the information region beginning at the final header.", "values": [], "valueNote": "A byte count, not an enum."},
@@ -331,6 +331,39 @@
       "fields": [
         {"id": "preamble", "name": "preamble", "offset": 0, "size": "variable", "type": "opaque span", "opaque": true, "description": "Size and scaling fields before the image.", "values": [], "valueNote": "Not decoded; 46 bytes in the one lvkit sample."},
         {"id": "png", "name": "PNG image", "offset": "after preamble", "size": "variable", "type": "PNG file", "description": "A complete PNG stream.", "values": [["89 50 4E 47 0D 0A 1A 0A", "PNG signature"]], "valueNote": "Found by signature, not by a stored offset."}
+      ]
+    },
+    {
+      "id": "CPST", "title": "Palette item list", "kind": "block", "coordinate": "raw section payload",
+      "description": "The item names of one palette section, in stored order.",
+      "coverage": "Read by MenuView on .mnu (LMNU) files. The layout follows pylabview's CPST string list; it has not been checked against saved files here, see the research register.",
+      "total": "4 + the sum of 1 + N bytes", "note": "The count includes empty names.",
+      "sources": ["src/menu.rs", "THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Items", "Item names are file names. labview-mcp reports that a name may lack an extension (NI Vision palettes). Empty names are kept as stored."],
+        ["Section indices", "A menu's blocks can hold several sections, each with its own index. The reader addresses sections by index; what an index selects is not established."],
+        ["Reader errors", "A truncated record, a count the data cannot satisfy and bytes after the last item are errors."],
+        ["Reference", "pylabview defines CPST as a string list with a 4-byte count and 1-byte lengths."]
+      ],
+      "fields": [
+        {"id": "count", "name": "count", "offset": 0, "size": 4, "type": "u32", "description": "Number of item names.", "values": [], "valueNote": "Bounded by the reader to 65,536."},
+        {"id": "items", "name": "items", "offset": "after count", "size": "variable", "type": "repeated u8-length byte strings", "description": "One length-prefixed name per item.", "values": [], "valueNote": "Names are bytes; no encoding is asserted."}
+      ]
+    },
+    {
+      "id": "LPTH", "title": "Palette container paths", "kind": "block", "coordinate": "raw section payload",
+      "description": "Flattened paths that, per labview-mcp, name the containers in which a palette's items are looked up.",
+      "coverage": "Read by MenuView on .mnu (LMNU) files. The layout follows labview-mcp's description of palette files and the shared path envelope; it has not been checked against saved files here, see the research register.",
+      "total": "4 + the sum of the encoded paths", "note": "Each record is a complete PTH0, PTH1 or PTH2 envelope.",
+      "sources": ["src/menu.rs", "THIRD_PARTY_NOTICES.md"],
+      "guide": [
+        ["Paths", "labview-mcp reports that each path names a container, such as a directory, library or class, and that an item such as FFT.vi is a member of a library named here. The section does not state which items use which path, so paths are not positional against CPST."],
+        ["Section indices", "A menu's blocks can hold several sections, each with its own index. The reader addresses sections by index; what an index selects is not established."],
+        ["Reader errors", "A path that does not parse and bytes after the last path are errors."]
+      ],
+      "fields": [
+        {"id": "count", "name": "count", "offset": 0, "size": 4, "type": "u32", "description": "Number of paths.", "values": [], "valueNote": "Bounded by the reader to 65,536."},
+        {"id": "paths", "name": "paths", "offset": "after count", "size": "variable", "type": "repeated flattened paths", "description": "The paths in order, each using the shared path envelope.", "values": [], "valueNote": "See the PTH0 definition."}
       ]
     },
     {

@@ -33,6 +33,13 @@
           "title": "Control / type definition",
           "description": "Controls and type definitions share RSRC container machinery with the VI family, but have distinct file-kind tags and content semantics.",
           "specialization": "The reader recognizes LVCC and source-only sVCC. A complete block-applicability matrix for controls is not documented here."
+        },
+        {
+          "id": "mnu",
+          "label": ".mnu",
+          "title": "Palette menu",
+          "description": "A palette menu. It shares the RSRC container but has no LVSR, diagram or front panel, so it carries no saved LabVIEW version.",
+          "specialization": "The reader recognizes LMNU and reads the CPST item list and LPTH container paths by section index. Other blocks are not read."
         }
       ]
     },

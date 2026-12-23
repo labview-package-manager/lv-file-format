@@ -9,6 +9,7 @@ mod error;
 pub mod heap;
 pub mod library;
 mod links;
+mod menu;
 #[cfg(feature = "md5")]
 pub mod password_hash;
 mod path;
@@ -41,6 +42,7 @@ pub use library::{
     AccessScope, Friend, LibraryItem, LibraryItemKind, LibraryMembers, LibraryMetadata, LibraryView,
 };
 pub use links::{LinkBlock, LinkObject, LinkParseMode, LinkPayload, LinkSection};
+pub use menu::MenuView;
 pub use path::{PathEncoding, PathKind, Pth};
 pub use rsrc::{
     BlockRef, Coding, FileType, Limits, OwnedRsrc, OwnedSection, ParseOptions, Rsrc, RsrcBuilder,
